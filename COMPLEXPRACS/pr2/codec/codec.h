@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <string>
 
 using namespace std;
 
@@ -19,6 +20,9 @@ bool readBool(const vector<uint8_t>& buffer, size_t& pos);
 
 void writeShortString(vector<uint8_t>& buffer, const string& value);
 string readShortString(const vector<uint8_t>& buffer, size_t& pos);
+
+void writeLongString(vector<uint8_t>& buffer, const string& value);
+string readLongString(const vector<uint8_t>& buffer, size_t& pos);
 
 struct FrameHeader {
     uint8_t version;

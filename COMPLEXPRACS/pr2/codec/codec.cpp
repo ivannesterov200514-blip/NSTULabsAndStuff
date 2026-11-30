@@ -1,7 +1,6 @@
 #include "codec.h"
 #include <stdexcept>
 #include <limits>
-#include <string>
 
 void writeU8(vector<uint8_t>& buffer, uint8_t value) {
     buffer.push_back(value);
@@ -110,7 +109,46 @@ void writeShortString(vector<uint8_t>& buffer, const string& value) {
 
 string readShortString(const vector<uint8_t>& buffer, size_t& pos) {
     uint16_t length = readU16(buffer, pos);
+    
+    if (pos > buffer.size() || length > buffer.size() - pos) {
+        throw out_of_range("Недостаточно байтов для строки");
+    }
 
+    string result;
+    for (size_t i = 0; i < length; i++) {
+        result.push_back(static_cast<char>(buffer[pos]));
+        pos++;
+    }
+
+    return result;
+}
+
+void writeLongString(vector<uint8_t>& buffer, const string& value) {
+    if (value.size() > numeric_limits<uint32_t>::max()) {
+        throw out_of_range("Слишком длинная строка");
+    }
+
+    writeU32(buffer, static_cast<uint32_t>(value.size()));
+
+    for (size_t i = 0; i < value.size(); i++) {
+        buffer.push_back(static_cast<uint8_t>(value[i]));
+    }
+}
+
+string readLongString(const vector<uint8_t>& buffer, size_t& pos) {
+    uint32_t length = readU32(buffer, pos);
+    
+    if (pos > buffer.size() || length > buffer.size() - pos) {
+        throw out_of_range("Недостаточно байтов для строки");
+    }
+
+    string result;
+    for (size_t i = 0; i < length; i++) {
+        result.push_back(static_cast<char>(buffer[pos]));
+        pos++;
+    }
+
+    return result;
 }
 
 vector<uint8_t> encodeHeader(const FrameHeader& header) {

@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <vector>
 #include <stdexcept>
+#include <string>
 #include "codec.h"
 
 using namespace std;
@@ -256,4 +257,219 @@ TEST(CodecTest, ReadBoolShortBuffer) {
     size_t pos = 0;
 
     EXPECT_THROW(readBool(buffer, pos), out_of_range);
+}
+
+TEST(CodecTest, WriteShortString) {
+    vector<uint8_t> buffer;
+    writeShortString(buffer, "Cat");
+    vector<uint8_t> expected = { 0x00, 0x03, 0x43, 0x61, 0x74 };
+
+    EXPECT_EQ(buffer, expected);
+}
+
+TEST(CodecTest, ReadShortString) {
+    vector<uint8_t> buffer = {0x00, 0x03, 0x43, 0x61, 0x74};
+    size_t pos = 0;
+    string expected = "Cat";
+
+    EXPECT_EQ(readShortString(buffer, pos), expected);
+    EXPECT_EQ(pos, 5);
+}
+
+TEST(CodecTest, EmptyShortString) {
+    vector<uint8_t> buffer = {0x00, 0x00};
+    size_t pos = 0;
+
+    string result = readShortString(buffer, pos);
+
+    EXPECT_EQ(result, "");
+    EXPECT_EQ(pos, 2);
+}
+
+TEST(CodecTest, Utf8ShortString) {
+    vector<uint8_t> buffer;
+    writeShortString(buffer, "Кот");
+    vector<uint8_t> expected = { 0x00, 0x06, 0xD0, 0x9A, 0xD0, 0xBE, 0xD1, 0x82 };
+
+    EXPECT_EQ(buffer, expected);
+
+    size_t pos = 0;
+    string result = readShortString(buffer, pos);
+
+    EXPECT_EQ(result, "Кот");
+    EXPECT_EQ(pos, 8);
+}
+
+TEST(CodecTest, ShortStringNotEnoughBytes) {
+    vector<uint8_t> buffer = { 0x00, 0x05, 0x43, 0x61, 0x74 };
+    size_t pos = 0;
+
+    EXPECT_THROW(readShortString(buffer, pos), out_of_range);
+}
+
+TEST(CodecTest, InvalidVersion) {
+    vector<uint8_t> bytes(20, 0);
+    bytes[0] = 'T';
+    bytes[1] = 'S';
+    bytes[2] = 'K';
+    bytes[3] = '1';
+    bytes[4] = 2;
+
+    EXPECT_THROW(decodeHeader(bytes), invalid_argument);
+}
+
+TEST(CodecTest, InvalidMessageType) {
+    vector<uint8_t> bytes(20, 0);
+    bytes[0] = 'T';
+    bytes[1] = 'S';
+    bytes[2] = 'K';
+    bytes[3] = '1';
+    bytes[4] = 1;
+    bytes[5] = 4;
+
+    EXPECT_THROW(decodeHeader(bytes), invalid_argument);
+}
+
+TEST(CodecTest, WriteU8) {
+    vector<uint8_t> buffer;
+
+    writeU8(buffer, 0x12);
+    writeU8(buffer, 0xFF);
+
+    vector<uint8_t> expected = {0x12, 0xFF};
+
+    EXPECT_EQ(buffer, expected);
+}
+
+TEST(CodecTest, ReadU8) {
+    vector<uint8_t> buffer = {0x12, 0xFF};
+    size_t pos = 0;
+
+    EXPECT_EQ(readU8(buffer, pos), 0x12);
+    EXPECT_EQ(readU8(buffer, pos), 0xFF);
+    EXPECT_EQ(pos, 2);
+}
+
+TEST(CodecTest, ReadU8ShortBuffer) {
+    vector<uint8_t> buffer;
+    size_t pos = 0;
+
+    EXPECT_THROW(readU8(buffer, pos), out_of_range);
+    EXPECT_EQ(pos, 0);
+}
+
+TEST(CodecTest, U16Boundary) {
+    vector<uint8_t> buffer;
+
+    writeU16(buffer, 0);
+    writeU16(buffer, 0xFFFF);
+
+    vector<uint8_t> expected = {
+        0x00, 0x00,
+        0xFF, 0xFF
+    };
+
+    EXPECT_EQ(buffer, expected);
+
+    size_t pos = 0;
+
+    EXPECT_EQ(readU16(buffer, pos), 0);
+    EXPECT_EQ(readU16(buffer, pos), 0xFFFF);
+    EXPECT_EQ(pos, 4);
+}
+
+TEST(CodecTest, U32Boundary) {
+    vector<uint8_t> buffer;
+
+    writeU32(buffer, 0);
+    writeU32(buffer, 0xFFFFFFFF);
+
+    vector<uint8_t> expected = {
+        0x00, 0x00, 0x00, 0x00,
+        0xFF, 0xFF, 0xFF, 0xFF
+    };
+
+    EXPECT_EQ(buffer, expected);
+
+    size_t pos = 0;
+
+    EXPECT_EQ(readU32(buffer, pos), 0u);
+    EXPECT_EQ(readU32(buffer, pos), 0xFFFFFFFFu);
+    EXPECT_EQ(pos, 8);
+}
+
+TEST(CodecTest, U64Boundary) {
+    vector<uint8_t> buffer;
+
+    writeU64(buffer, 0);
+    writeU64(buffer, 0xFFFFFFFFFFFFFFFFULL);
+
+    vector<uint8_t> expected = {
+        0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00,
+        0xFF, 0xFF, 0xFF, 0xFF,
+        0xFF, 0xFF, 0xFF, 0xFF
+    };
+
+    EXPECT_EQ(buffer, expected);
+
+    size_t pos = 0;
+
+    EXPECT_EQ(readU64(buffer, pos), 0ULL);
+    EXPECT_EQ(readU64(buffer, pos), 0xFFFFFFFFFFFFFFFFULL);
+    EXPECT_EQ(pos, 16);
+}
+
+TEST(CodecTest, ShortStringMaximumLength) {
+    string value(65535, 'a');
+    vector<uint8_t> buffer;
+
+    writeShortString(buffer, value);
+
+    EXPECT_EQ(buffer.size(), 65537);
+    EXPECT_EQ(buffer[0], 0xFF);
+    EXPECT_EQ(buffer[1], 0xFF);
+
+    size_t pos = 0;
+
+    EXPECT_EQ(readShortString(buffer, pos), value);
+    EXPECT_EQ(pos, buffer.size());
+}
+
+TEST(CodecTest, ShortStringTooLong) {
+    string value(65536, 'a');
+    vector<uint8_t> buffer;
+
+    EXPECT_THROW(writeShortString(buffer, value), out_of_range);
+    EXPECT_TRUE(buffer.empty());
+}
+
+TEST(CodecTest, ShortStringIncompleteLength) {
+    vector<uint8_t> buffer = {0x00};
+    size_t pos = 0;
+
+    EXPECT_THROW(readShortString(buffer, pos), out_of_range);
+}
+
+TEST(CodecTest, FrameRoundTrip) {
+    Frame frame;
+    frame.header = {
+        1,
+        2,
+        0x0102,
+        0x0102030405060708ULL,
+        0
+    };
+    frame.payload = {0xAA, 0xBB, 0xCC};
+
+    vector<uint8_t> bytes = encodeFrame(frame);
+
+    Frame decoded = decodeFrame(bytes);
+
+    EXPECT_EQ(decoded.header.version, frame.header.version);
+    EXPECT_EQ(decoded.header.message_type, frame.header.message_type);
+    EXPECT_EQ(decoded.header.command, frame.header.command);
+    EXPECT_EQ(decoded.header.request_id, frame.header.request_id);
+    EXPECT_EQ(decoded.header.payload_length, 3);
+    EXPECT_EQ(decoded.payload, frame.payload);
 }
