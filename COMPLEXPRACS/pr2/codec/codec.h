@@ -42,3 +42,17 @@ struct Frame {
 
 vector<uint8_t> encodeFrame(const Frame& frame);
 Frame decodeFrame(const vector<uint8_t>& buffer);
+
+struct WireTask {
+    string id;
+    string type;
+    string payload;
+    uint8_t priority;
+    uint8_t status;
+    uint64_t created_at;
+    uint64_t updated_at;
+    string error;
+};
+
+void writeTask(vector<uint8_t>& buffer, const WireTask& task);
+WireTask readTask(const vector<uint8_t>& buffer, size_t& pos);

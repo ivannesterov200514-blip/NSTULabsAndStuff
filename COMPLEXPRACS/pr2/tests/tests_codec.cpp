@@ -423,7 +423,6 @@ TEST(CodecTest, U64Boundary) {
 TEST(CodecTest, ShortStringMaximumLength) {
     string value(65535, 'a');
     vector<uint8_t> buffer;
-
     writeShortString(buffer, value);
 
     EXPECT_EQ(buffer.size(), 65537);
@@ -472,4 +471,158 @@ TEST(CodecTest, FrameRoundTrip) {
     EXPECT_EQ(decoded.header.request_id, frame.header.request_id);
     EXPECT_EQ(decoded.header.payload_length, 3);
     EXPECT_EQ(decoded.payload, frame.payload);
+}
+
+TEST(CodecTest, WriteLongString) {
+    vector<uint8_t> buffer;
+    writeLongString(buffer, "Cat");
+    vector<uint8_t> expected = { 0x00, 0x00, 0x00, 0x03, 0x43, 0x61, 0x74 };
+
+    EXPECT_EQ(buffer, expected);
+}
+
+TEST(CodecTest, ReadLongString) {
+    vector<uint8_t> buffer = {
+        0x00, 0x00, 0x00, 0x03,
+        0x43, 0x61, 0x74
+    };
+    size_t pos = 0;
+
+    EXPECT_EQ(readLongString(buffer, pos), "Cat");
+    EXPECT_EQ(pos, 7);
+}
+
+TEST(CodecTest, EmptyLongString) {
+    vector<uint8_t> buffer;
+    writeLongString(buffer, "");
+    vector<uint8_t> expected = { 0x00, 0x00, 0x00, 0x00 };
+
+    EXPECT_EQ(buffer, expected);
+
+    size_t pos = 0;
+
+    EXPECT_EQ(readLongString(buffer, pos), "");
+    EXPECT_EQ(pos, 4);
+}
+
+TEST(CodecTest, Utf8LongString) {
+    vector<uint8_t> buffer;
+    writeLongString(buffer, "Кот");
+    vector<uint8_t> expected = {
+        0x00, 0x00, 0x00, 0x06,
+        0xD0, 0x9A,
+        0xD0, 0xBE,
+        0xD1, 0x82
+    };
+
+    EXPECT_EQ(buffer, expected);
+
+    size_t pos = 0;
+    string result = readLongString(buffer, pos);
+
+    EXPECT_EQ(result, "Кот");
+    EXPECT_EQ(pos, 10);
+}
+
+TEST(CodecTest, LongStringNotEnoughBytes) {
+    vector<uint8_t> buffer = { 0x00, 0x00, 0x00, 0x05, 0x43, 0x61, 0x74 };
+    size_t pos = 0;
+
+    EXPECT_THROW(readLongString(buffer, pos), out_of_range);
+}
+
+TEST(CodecTest, LongStringIncompleteLength) {
+    vector<uint8_t> buffer = { 0x00, 0x00, 0x00 };
+    size_t pos = 0;
+
+    EXPECT_THROW(readLongString(buffer, pos), out_of_range);
+}
+
+TEST(CodecTest, WriteTask) {
+    WireTask task{"1", "job", "Hi", 5, 1, 1, 2, ""};
+    vector<uint8_t> buffer;
+    writeTask(buffer, task);
+    vector<uint8_t> expected = {
+        0x00, 0x01, 0x31,
+        0x00, 0x03, 0x6A, 0x6F, 0x62,
+        0x00, 0x00, 0x00, 0x02, 0x48, 0x69,
+        0x05,
+        0x01,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02,
+        0x00, 0x00
+    };
+
+    EXPECT_EQ(buffer, expected);
+}
+
+TEST(CodecTest, ReadTask) {
+    vector<uint8_t> buffer = {
+        0x00, 0x01, 0x31,
+        0x00, 0x03, 0x6A, 0x6F, 0x62,
+        0x00, 0x00, 0x00, 0x02, 0x48, 0x69,
+        0x05,
+        0x01,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02,
+        0x00, 0x00
+    };
+    size_t pos = 0;
+    WireTask task = readTask(buffer, pos);
+
+    EXPECT_EQ(task.id, "1");
+    EXPECT_EQ(task.type, "job");
+    EXPECT_EQ(task.payload, "Hi");
+    EXPECT_EQ(task.priority, 5);
+    EXPECT_EQ(task.status, 1);
+    EXPECT_EQ(task.created_at, 1);
+    EXPECT_EQ(task.updated_at, 2);
+    EXPECT_EQ(task.error, "");
+    EXPECT_EQ(pos, buffer.size());
+}
+
+TEST(CodecTest, TaskRoundTrip) {
+    WireTask task{"15", "test", "Hello", 10, 2, 100, 200, ""};
+
+    vector<uint8_t> buffer;
+    writeTask(buffer, task);
+
+    size_t pos = 0;
+    WireTask result = readTask(buffer, pos);
+
+    EXPECT_EQ(result.id, task.id);
+    EXPECT_EQ(result.type, task.type);
+    EXPECT_EQ(result.payload, task.payload);
+    EXPECT_EQ(result.priority, task.priority);
+    EXPECT_EQ(result.status, task.status);
+    EXPECT_EQ(result.created_at, task.created_at);
+    EXPECT_EQ(result.updated_at, task.updated_at);
+    EXPECT_EQ(result.error, task.error);
+    EXPECT_EQ(pos, buffer.size());
+}
+
+TEST(CodecTest, InvalidTaskPriority) {
+    WireTask task{"1", "job", "Hi", 101, 1, 1, 2, ""};
+    vector<uint8_t> buffer;
+
+    EXPECT_THROW(writeTask(buffer, task), invalid_argument);
+    EXPECT_TRUE(buffer.empty());
+}
+
+TEST(CodecTest, InvalidTaskStatus) {
+    WireTask task{"1", "job", "Hi", 5, 6, 1, 2, ""};
+    vector<uint8_t> buffer;
+
+    EXPECT_THROW(writeTask(buffer, task), invalid_argument);
+    EXPECT_TRUE(buffer.empty());
+}
+
+TEST(CodecTest, TaskNotEnoughBytes) {
+    vector<uint8_t> buffer = {
+        0x00, 0x01, 0x31,
+        0x00, 0x03, 0x6A, 0x6F, 0x62
+    };
+    size_t pos = 0;
+
+    EXPECT_THROW(readTask(buffer, pos), out_of_range);
 }

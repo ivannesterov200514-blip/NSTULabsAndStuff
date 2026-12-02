@@ -229,3 +229,41 @@ Frame decodeFrame(const vector<uint8_t>& buffer) {
     
     return result;
 }
+
+void writeTask(vector<uint8_t>& buffer, const WireTask& task) {
+    writeShortString(buffer, task.id);
+    writeShortString(buffer, task.type);
+    writeLongString(buffer, task.payload);
+    if (task.priority > 100) {
+        throw invalid_argument("Некорректный приоритет");
+    }
+    writeU8(buffer, task.priority);
+    writeU8(buffer, task.status);
+    if (task.status < 1 || task.status > 5) {
+        throw invalid_argument("Некорректный статус");
+    }
+    writeU64(buffer, task.created_at);
+    writeU64(buffer, task.updated_at);
+    writeShortString(buffer, task.error);
+}
+
+WireTask readTask(const vector<uint8_t>& buffer, size_t& pos) {
+    WireTask result;
+
+    result.id = readShortString(buffer, pos);
+    result.type = readShortString(buffer, pos);
+    result.payload = readLongString(buffer, pos);
+    result.priority = readU8(buffer, pos);
+    if (result.priority > 100) {
+        throw invalid_argument("Некорректный приоритет");
+    }
+    result.status = readU8(buffer, pos);
+    if (result.status < 1 || result.status > 5) {
+        throw invalid_argument("Некорректный статус");
+    }
+    result.created_at = readU64(buffer, pos);
+    result.updated_at = readU64(buffer, pos);
+    result.error = readShortString(buffer, pos);
+
+    return result;
+}
