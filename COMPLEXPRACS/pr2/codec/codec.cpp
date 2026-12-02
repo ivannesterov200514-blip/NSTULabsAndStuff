@@ -1,5 +1,4 @@
 #include "codec.h"
-#include <stdexcept>
 #include <limits>
 
 void writeU8(vector<uint8_t>& buffer, uint8_t value) {
@@ -231,17 +230,18 @@ Frame decodeFrame(const vector<uint8_t>& buffer) {
 }
 
 void writeTask(vector<uint8_t>& buffer, const WireTask& task) {
-    writeShortString(buffer, task.id);
-    writeShortString(buffer, task.type);
-    writeLongString(buffer, task.payload);
     if (task.priority > 100) {
         throw invalid_argument("Некорректный приоритет");
     }
-    writeU8(buffer, task.priority);
-    writeU8(buffer, task.status);
     if (task.status < 1 || task.status > 5) {
         throw invalid_argument("Некорректный статус");
     }
+
+    writeShortString(buffer, task.id);
+    writeShortString(buffer, task.type);
+    writeLongString(buffer, task.payload);
+    writeU8(buffer, task.priority);
+    writeU8(buffer, task.status);
     writeU64(buffer, task.created_at);
     writeU64(buffer, task.updated_at);
     writeShortString(buffer, task.error);
