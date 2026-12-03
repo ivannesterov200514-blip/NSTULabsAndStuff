@@ -11,6 +11,7 @@ int main() {
         cerr << "Socket creation failed" << endl;
         return 1;
     }
+    cout << "Socket created successfully" << endl;
 
     sockaddr_in address{};
     address.sin_family = AF_INET;
@@ -21,10 +22,18 @@ int main() {
         cerr << "Bind failed" << endl;
         close(server_fd);
         return 1;
-    } 
-
+    }
     cout << "Bind successful" << endl;
-    cout << "Socket created successfully" << endl;
+
+    if (listen(server_fd, 5) == -1) {
+        cerr << "Listen failed" << endl;
+        close(server_fd);
+        return 1;
+    }
+    cout << "Server is listening on port 8080" << endl;
+
+    int client_fd = accept(server_fd, nullptr, nullptr);
+
     close(server_fd);
     return 0;
 }
