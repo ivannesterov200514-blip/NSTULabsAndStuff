@@ -205,6 +205,10 @@ Frame makeStatsResponse(uint64_t request_id, uint64_t total, uint64_t queued, ui
     writeU64(frame.payload, failed);
     writeU64(frame.payload, cancelled);
     writeBool(frame.payload, has_max_priority);
+    if (has_max_priority) {
+        writeU8(frame.payload, max_priority);
+    }
+    
     writeU8(frame.payload, max_priority);
 
     return frame;
