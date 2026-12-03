@@ -46,3 +46,5 @@ Frame makeStatsResponse(
     bool has_max_priority,
     uint8_t max_priority
 );
+
+Frame makeErrorResponse(uint64_t request_id, uint16_t command, uint16_t error_code, const string& message);

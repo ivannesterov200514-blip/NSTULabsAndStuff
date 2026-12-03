@@ -209,3 +209,12 @@ Frame makeStatsResponse(uint64_t request_id, uint64_t total, uint64_t queued, ui
 
     return frame;
 }
+
+Frame makeErrorResponse(uint64_t request_id, uint16_t command, uint16_t error_code, const string& message) {
+    Frame frame;
+    frame.header = {1, 3, command, request_id, 0};
+    writeU16(frame.payload, error_code);
+    writeShortString(frame.payload, message);
+
+    return frame;
+}
