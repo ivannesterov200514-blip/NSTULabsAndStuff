@@ -6,8 +6,8 @@
 using namespace std;
 
 int main() {
-    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (server_fd == -1) {
+    int server_sc = socket(AF_INET, SOCK_STREAM, 0);
+    if (server_sc == -1) {
         cerr << "Socket creation failed" << endl;
         return 1;
     }
@@ -18,29 +18,44 @@ int main() {
     address.sin_port = htons(8080);
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
-    if (bind(server_fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == -1) {
+    if (bind(server_sc, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == -1) {
         cerr << "Bind failed" << endl;
-        close(server_fd);
+        close(server_sc);
         return 1;
     }
     cout << "Bind successful" << endl;
 
-    if (listen(server_fd, 5) == -1) {
+    if (listen(server_sc, 5) == -1) {
         cerr << "Listen failed" << endl;
-        close(server_fd);
+        close(server_sc);
         return 1;
     }
     cout << "Server is listening on port 8080" << endl;
 
-    int client_fd = accept(server_fd, nullptr, nullptr);
-    if (client_fd == -1) {
-        cerr << "Client not connected" << endl;
-        close(server_fd);
+    int client_sc = accept(server_sc, nullptr, nullptr);
+    if (client_sc == -1) {
+        cerr << "Accept failed" << endl;
+        close(server_sc);
         return 1;
     }
-
     cout << "Client connected";
 
-    close(server_fd);
+    char buffer[1024];
+    ssize_t received = recv(client_sc, buffer, sizeof(buffer), 0);
+
+    if (received == -1) {
+        cerr << "Receive failed";
+        close(client_sc);
+        close(server_sc);
+        return 1;
+    }
+    if () {
+        
+    }
+
+    cout << "Received " << received << " bytes" << endl;
+
+    close(client_sc);
+    close(server_sc);
     return 0;
 }
