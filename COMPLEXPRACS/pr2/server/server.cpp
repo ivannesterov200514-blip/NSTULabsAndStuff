@@ -33,6 +33,13 @@ int main() {
     cout << "Server is listening on port 8080" << endl;
 
     int client_fd = accept(server_fd, nullptr, nullptr);
+    if (client_fd == -1) {
+        cerr << "Client not connected" << endl;
+        close(server_fd);
+        return 1;
+    }
+
+    cout << "Client connected";
 
     close(server_fd);
     return 0;
