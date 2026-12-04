@@ -2,8 +2,38 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
+#include <vector>
+#include "codec.h"
 
 using namespace std;
+
+bool recvExact(int client_sc, char* buffer, size_t needed) {
+    size_t total = 0;
+    while (total < needed) {
+        ssize_t received = recv(client_sc, buffer + total, needed - total, 0);
+        if (received <= 0) {
+            cerr << "Ошибка чтения" << endl;
+            return false;
+        }
+        total += static_cast<size_t>(received);
+    }
+    return true;
+}
+
+bool sendExact(int client_sc, const char* buffer, size_t needed) {
+    size_t total = 0;
+
+    while (total < needed) {
+        ssize_t sended = send(client_sc, buffer + total, needed - total, 0);
+        if (sended <= 0) {
+            cerr << "Ошибка отправки" << endl;
+            return false;
+        }
+        total += static_cast<size_t>(sended);
+    }
+
+    return true;
+}
 
 int main() {
     int server_sc = socket(AF_INET, SOCK_STREAM, 0);
@@ -16,7 +46,7 @@ int main() {
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_port = htons(8080);
-    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    address.sin_addr.s_addr = htonl(INADDR_ANY);
 
     if (bind(server_sc, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == -1) {
         cerr << "Bind failed" << endl;
@@ -38,22 +68,52 @@ int main() {
         close(server_sc);
         return 1;
     }
-    cout << "Client connected";
+    cout << "Client connected" << endl;
 
-    char buffer[1024];
-    ssize_t received = recv(client_sc, buffer, sizeof(buffer), 0);
+    
+    try {
+        char buffer[20];
 
-    if (received == -1) {
-        cerr << "Receive failed";
+        if (!recvExact(client_sc, buffer, sizeof(buffer))) {
+            throw runtime_error("Failed to receive header");
+        }
+
+        vector<uint8_t> headerBytes(buffer, buffer + sizeof(buffer));
+        FrameHeader header = decodeHeader(headerBytes);
+
+        cout << "Version: " << static_cast<int>(header.version) << endl;
+        cout << "Message type: " << static_cast<int>(header.message_type) << endl;
+        cout << "Command: " << header.command << endl;
+        cout << "Request ID: " << header.request_id << endl;
+        cout << "Payload length: " << header.payload_length << endl;
+
+        if (header.payload_length > 1024 * 1024) {
+            throw runtime_error("Payload too large");
+        }
+
+        vector<char> payload(header.payload_length);
+
+        if (header.payload_length > 0) {
+            if (!recvExact(client_sc, payload.data(), payload.size())) {
+                throw runtime_error("Failed to receive payload");
+            }
+        }
+        cout << "Payload received: " << payload.size() << " bytes" << endl;
+
+        vector<uint8_t> fullBytes = headerBytes;
+        fullBytes.insert(fullBytes.end(), payload.begin(), payload.end());
+        Frame frame = decodeFrame(fullBytes);
+
+        cout << "Frame decoded successfully" << endl;
+        cout << "Command: " << frame.header.command << endl;
+        cout << "Payload size: " << frame.payload.size() << endl;
+    }
+    catch (const exception& e) {
+        cerr << "Ошибка: " << e.what() << endl;
         close(client_sc);
         close(server_sc);
         return 1;
     }
-    if () {
-        
-    }
-
-    cout << "Received " << received << " bytes" << endl;
 
     close(client_sc);
     close(server_sc);
