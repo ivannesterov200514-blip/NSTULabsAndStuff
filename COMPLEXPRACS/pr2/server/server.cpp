@@ -3,7 +3,10 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include <vector>
+#include <stdexcept>
 #include "codec.h"
+#include "commands.h"
+#include "protocol.h"
 
 using namespace std;
 
@@ -24,12 +27,12 @@ bool sendExact(int client_sc, const char* buffer, size_t needed) {
     size_t total = 0;
 
     while (total < needed) {
-        ssize_t sended = send(client_sc, buffer + total, needed - total, 0);
-        if (sended <= 0) {
+        ssize_t sent = send(client_sc, buffer + total, needed - total, 0);
+        if (sent <= 0) {
             cerr << "Ошибка отправки" << endl;
             return false;
         }
-        total += static_cast<size_t>(sended);
+        total += static_cast<size_t>(sent);
     }
 
     return true;
@@ -70,7 +73,6 @@ int main() {
     }
     cout << "Client connected" << endl;
 
-    
     try {
         char buffer[20];
 
@@ -92,7 +94,6 @@ int main() {
         }
 
         vector<char> payload(header.payload_length);
-
         if (header.payload_length > 0) {
             if (!recvExact(client_sc, payload.data(), payload.size())) {
                 throw runtime_error("Failed to receive payload");
@@ -107,6 +108,33 @@ int main() {
         cout << "Frame decoded successfully" << endl;
         cout << "Command: " << frame.header.command << endl;
         cout << "Payload size: " << frame.payload.size() << endl;
+
+        if (frame.header.message_type != static_cast<uint8_t>(MessageType::Request)) {
+            throw invalid_argument("Invalid message type");
+        }
+
+        switch (static_cast<Command>(frame.header.command)) {
+            case Command::Ping: {
+                if (!frame.payload.empty()) {
+                    throw invalid_argument("Invalid PING payload");
+                }
+
+                Frame response = makePingResponse(frame.header.request_id);
+                vector<uint8_t> res_bytes = encodeFrame(response);
+
+                if (!sendExact(client_sc,
+                               reinterpret_cast<const char*>(res_bytes.data()),
+                               res_bytes.size())) {
+                    throw runtime_error("Failed to send response");
+                }
+
+                cout << "PING response sent" << endl;
+                break;
+            }
+
+            default:
+                throw invalid_argument("Unknown command");
+        }
     }
     catch (const exception& e) {
         cerr << "Ошибка: " << e.what() << endl;
