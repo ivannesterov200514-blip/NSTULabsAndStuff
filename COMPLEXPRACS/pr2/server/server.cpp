@@ -77,17 +77,19 @@ enum class ErrorCode : uint16_t {
 class RequestError : public runtime_error {
 public:
     ErrorCode code;
-
     RequestError(ErrorCode errorCode, const string& message) : runtime_error(message), code(errorCode) {}
 };
 
+void sendFrame(int client_sc, const Frame& frame) {
+    vector<uint8_t> bytes = encodeFrame(frame);
+    if (!sendExact(client_sc, reinterpret_cast<const char*>(bytes.data()), bytes.size())) {
+        throw runtime_error("Failed to send response");
+    }
+}
+
 void sendError(int client_sc, uint64_t requestId, uint16_t command, ErrorCode code, const string& message) {
     Frame response = makeErrorResponse(requestId, command, static_cast<uint16_t>(code), message);
-    vector<uint8_t> res_bytes = encodeFrame(response);
-
-    if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-        throw runtime_error("Failed to send error response");
-    }
+    sendFrame(client_sc, response);
 }
 
 bool isValidUtf8(const string& value) {
@@ -330,11 +332,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
                         }
 
                         Frame response = makeHelloResponse(frame.header.request_id);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         helloDone = true;
                         authenticated = !protectedMode;
@@ -366,11 +364,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
 
                         authenticated = true;
                         Frame response = makeAuthResponse(frame.header.request_id);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "AUTH response sent" << endl;
                         break;
@@ -382,11 +376,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
                         }
 
                         Frame response = makePingResponse(frame.header.request_id);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "PING response sent" << endl;
                         break;
@@ -398,11 +388,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
                         }
 
                         Frame response = makeQuitResponse(frame.header.request_id);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "QUIT response sent" << endl;
                         quitRequested = true;
@@ -431,11 +417,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
                         }
 
                         Frame response = makeCreateResponse(frame.header.request_id, to_string(taskId));
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "CREATE response sent. Task ID: " << taskId << endl;
                         break;
@@ -472,11 +454,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
 
                         WireTask wireTask = toWireTask(task);
                         Frame response = makeGetResponse(frame.header.request_id, wireTask);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "GET response sent" << endl;
                         break;
@@ -515,15 +493,11 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
                         }
 
                         Frame response = makeListResponse(frame.header.request_id, wireTasks);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
                         if (response.payload.size() > 1024 * 1024) {
                             throw RequestError(ErrorCode::MessageTooLarge, "Response too large");
                         }
 
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "LIST response sent. Tasks: " << tasks.size() << endl;
                         break;
@@ -548,11 +522,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
 
                         WireTask wireTask = toWireTask(task);
                         Frame response = makeStartNextResponse(frame.header.request_id, wireTask);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "START_NEXT response sent. Task ID: " << task.id << endl;
                         break;
@@ -582,11 +552,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
 
                         WireTask wireTask = toWireTask(task);
                         Frame response = makeCompleteResponse(frame.header.request_id, wireTask);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "COMPLETE response sent. Task ID: " << taskId << endl;
                         break;
@@ -617,11 +583,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
 
                         WireTask wireTask = toWireTask(task);
                         Frame response = makeFailResponse(frame.header.request_id, wireTask);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "FAIL response sent. Task ID: " << taskId << endl;
                         break;
@@ -651,11 +613,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
 
                         WireTask wireTask = toWireTask(task);
                         Frame response = makeCancelResponse(frame.header.request_id, wireTask);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "CANCEL response sent. Task ID: " << taskId << endl;
                         break;
@@ -677,11 +635,7 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, bool
                         uint8_t maxPriority = hasMaxPriority ? static_cast<uint8_t>(stats.max_priority) : 0;
 
                         Frame response = makeStatsResponse(frame.header.request_id, stats.total, stats.queued, stats.running, stats.completed, stats.failed, stats.cancelled, hasMaxPriority, maxPriority);
-                        vector<uint8_t> res_bytes = encodeFrame(response);
-
-                        if (!sendExact(client_sc, reinterpret_cast<const char*>(res_bytes.data()), res_bytes.size())) {
-                            throw runtime_error("Failed to send response");
-                        }
+                        sendFrame(client_sc, response);
 
                         cout << "STATS response sent" << endl;
                         break;
