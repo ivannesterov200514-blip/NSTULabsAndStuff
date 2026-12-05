@@ -1,10 +1,13 @@
-
 #include <iostream>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
 #include <vector>
 #include <stdexcept>
+#include <thread>
+#include <mutex>
+#include <functional>
+#include "taskmanager.h"
 #include "codec.h"
 #include "commands.h"
 #include "protocol.h"
@@ -40,7 +43,7 @@ bool sendExact(int client_sc, const char* buffer, size_t needed) {
         ssize_t sent = send(client_sc, buffer + total, needed - total, 0);
 
         if (sent <= 0) {
-            cerr << "Ошибка отправки" << endl;
+            cerr << "Failed to send" << endl;
             return false;
         }
 
@@ -50,41 +53,7 @@ bool sendExact(int client_sc, const char* buffer, size_t needed) {
     return true;
 }
 
-int main() {
-    int server_sc = socket(AF_INET, SOCK_STREAM, 0);
-    if (server_sc == -1) {
-        cerr << "Socket creation failed" << endl;
-        return 1;
-    }
-    cout << "Socket created successfully" << endl;
-
-    sockaddr_in address{};
-    address.sin_family = AF_INET;
-    address.sin_port = htons(8080);
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
-
-    if (bind(server_sc, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == -1) {
-        cerr << "Bind failed" << endl;
-        close(server_sc);
-        return 1;
-    }
-    cout << "Bind successful" << endl;
-
-    if (listen(server_sc, 5) == -1) {
-        cerr << "Listen failed" << endl;
-        close(server_sc);
-        return 1;
-    }
-    cout << "Server is listening on port 8080" << endl;
-
-    int client_sc = accept(server_sc, nullptr, nullptr);
-    if (client_sc == -1) {
-        cerr << "Accept failed" << endl;
-        close(server_sc);
-        return 1;
-    }
-    cout << "Client connected" << endl;
-
+void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex) {
     try {
         char buffer[20];
         bool quitRequested = false;
@@ -193,6 +162,56 @@ int main() {
                     break;
                 }
 
+                case Command::Create: {
+                    size_t pos = 0;
+
+                    string type = readShortString(frame.payload, pos);
+                    uint8_t priority = readU8(frame.payload, pos);
+                    string taskPayload = readLongString(frame.payload, pos);
+
+                    if (pos != frame.payload.size()) {
+                        throw invalid_argument("Invalid CREATE payload");
+                    }
+
+                    cout << "Type: " << type << endl;
+                    cout << "Priority: " << static_cast<int>(priority) << endl;
+                    cout << "Task payload: " << taskPayload << endl;
+
+                    uint64_t taskId;
+
+                    {
+                        lock_guard<mutex> lock(managerMutex);
+                        taskId = manager.createTask(type, taskPayload, priority);
+                    }
+
+                    Frame response = makeCreateResponse(frame.header.request_id, to_string(taskId));
+                    vector<uint8_t> res_bytes = encodeFrame(response);
+
+                    if (!sendExact(client_sc,
+                                   reinterpret_cast<const char*>(res_bytes.data()),
+                                   res_bytes.size())) {
+                        throw runtime_error("Failed to send response");
+                    }
+
+                    cout << "CREATE response sent. Task ID: " << taskId << endl;
+                    break;
+                }
+                case Command::Get: {
+    size_t pos = 0;
+
+    string taskIdString = readShortString(frame.payload, pos);
+
+    if (pos != frame.payload.size()) {
+        throw invalid_argument("Invalid GET payload");
+    }
+
+    uint64_t taskId = stoull(taskIdString);
+
+    cout << "GET task ID: " << taskId << endl;
+
+    break;
+}
+
                 default:
                     throw invalid_argument("Unknown command");
             }
@@ -200,12 +219,57 @@ int main() {
     }
     catch (const exception& e) {
         cerr << "Ошибка: " << e.what() << endl;
-        close(client_sc);
-        close(server_sc);
-        return 1;
     }
 
     close(client_sc);
+    cout << "Client connection closed" << endl;
+}
+
+int main() {
+    int server_sc = socket(AF_INET, SOCK_STREAM, 0);
+    if (server_sc == -1) {
+        cerr << "Socket creation failed" << endl;
+        return 1;
+    }
+    cout << "Socket created successfully" << endl;
+
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(8080);
+    address.sin_addr.s_addr = htonl(INADDR_ANY);
+
+    if (bind(server_sc, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == -1) {
+        cerr << "Bind failed" << endl;
+        close(server_sc);
+        return 1;
+    }
+    cout << "Bind successful" << endl;
+
+    if (listen(server_sc, 5) == -1) {
+        cerr << "Listen failed" << endl;
+        close(server_sc);
+        return 1;
+    }
+    cout << "Server is listening on port 8080" << endl;
+
+    TaskManager manager;
+    mutex managerMutex;
+
+    while (true) {
+        int client_sc = accept(server_sc, nullptr, nullptr);
+
+        if (client_sc == -1) {
+            cerr << "Accept failed" << endl;
+            close(server_sc);
+            return 1;
+        }
+
+        cout << "Client connected" << endl;
+
+        thread clientThread(handleClient, client_sc, ref(manager), ref(managerMutex));
+        clientThread.detach();
+    }
+
     close(server_sc);
     return 0;
 }
