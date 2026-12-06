@@ -1,4 +1,5 @@
 #include "client_commands.h"
+#include "client_network.h"
 #include "codec.h"
 #include "commands.h"
 #include <iostream>
@@ -8,7 +9,6 @@
 
 using namespace std;
 
-bool sendRequest(int client_sc, const Frame& request, Frame& response);
 
 bool parseCommand(const string& commandText, Command& command) {
     if (commandText == "hello") command = Command::Hello;
