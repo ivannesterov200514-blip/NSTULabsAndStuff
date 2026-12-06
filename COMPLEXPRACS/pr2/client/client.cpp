@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <vector>
 #include <cstdint>
+#include <string>
 #include "codec.h"
 #include "commands.h"
 #include "protocol.h"
@@ -69,9 +70,46 @@ bool recvFrame(int client_sc, Frame& frame) {
             return false;
         }
     }
-    
+
     headerBytes.insert(headerBytes.end(), payload.begin(), payload.end());
     frame = decodeFrame(headerBytes);
+
+    return true;
+}
+
+void printError(const Frame& frame) {
+    size_t pos = 0;
+    uint16_t error_code = readU16(frame.payload, pos);
+    string error_message = readShortString(frame.payload, pos);
+    cerr << "Server error " << error_code << ": " << error_message << endl;
+}
+
+bool sendRequest(int client_sc, const Frame& request, Frame& response) {
+    if (!sendFrame(client_sc, request)) {
+        cerr << "Failed to send request" << endl;
+        return false;
+    }
+
+    if (!recvFrame(client_sc, response)) {
+        cerr << "Failed to receive response" << endl;
+        return false;
+    }
+
+    if (response.header.command != request.header.command ||
+        response.header.request_id != request.header.request_id) {
+        cerr << "Invalid response: command or request ID does not match" << endl;
+        return false;
+    }
+
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
+        printError(response);
+        return false;
+    }
+
+    if (response.header.message_type != static_cast<uint8_t>(MessageType::Response)) {
+        cerr << "Invalid response type" << endl;
+        return false;
+    }
 
     return true;
 }
@@ -107,11 +145,18 @@ int main() {
     uint64_t request_id = 1;
     Frame request = makeHelloRequest(request_id);
 
-    if (!sendFrame(client_sc, request)) {
-        cerr << "Failed to send HELLO" << endl;
+    Frame response;
+    if (!sendRequest(client_sc, request, response)) {
         close(client_sc);
         return 1;
     }
+
+    if (response.payload.size() != 1 || response.payload[0] != 1) {
+        cerr << "Invalid protocol version" << endl;
+        close(client_sc);
+        return 1;
+    }
+
     cout << "HELLO successful" << endl;
 
     close(client_sc);
