@@ -3,7 +3,6 @@
 #include "server_utils.h"
 #include "commands.h"
 #include "protocol.h"
-#include "server_log.h"
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -40,7 +39,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
 
             session.helloDone = true;
             session.authenticated = !protectedMode;
-            logMessage(LogLevel::Debug, "HELLO response sent");
             break;
         }
 
@@ -70,7 +68,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeAuthResponse(frame.header.request_id);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Debug, "AUTH response sent");
             break;
         }
 
@@ -82,7 +79,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makePingResponse(frame.header.request_id);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Debug, "PING response sent");
             break;
         }
 
@@ -94,7 +90,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeQuitResponse(frame.header.request_id);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Debug, "QUIT response sent");
             session.quitRequested = true;
             break;
         }
@@ -120,7 +115,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeCreateResponse(frame.header.request_id, to_string(taskId));
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Info, "CREATE task ID: " + to_string(taskId));
             break;
         }
 
@@ -133,7 +127,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             }
 
             uint64_t taskId = parseTaskId(taskIdString);
-            logMessage(LogLevel::Debug, "GET task ID: " + to_string(taskId));
 
             Task task;
 
@@ -151,7 +144,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeGetResponse(frame.header.request_id, wireTask);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Debug, "GET response sent");
             break;
         }
 
@@ -194,7 +186,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
 
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Debug, "LIST response sent. Tasks: " + to_string(tasks.size()));
             break;
         }
 
@@ -220,7 +211,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeStartNextResponse(frame.header.request_id, wireTask);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Info, "START_NEXT task ID: " + to_string(task.id));
             break;
         }
 
@@ -251,7 +241,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeCompleteResponse(frame.header.request_id, wireTask);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Info, "COMPLETE task ID: " + to_string(taskId));
             break;
         }
 
@@ -283,7 +272,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeFailResponse(frame.header.request_id, wireTask);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Info, "FAIL task ID: " + to_string(taskId));
             break;
         }
 
@@ -314,7 +302,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeCancelResponse(frame.header.request_id, wireTask);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Info, "CANCEL task ID: " + to_string(taskId));
             break;
         }
 
@@ -336,7 +323,6 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             Frame response = makeStatsResponse(frame.header.request_id, stats.total, stats.queued, stats.running, stats.completed, stats.failed, stats.cancelled, hasMaxPriority, maxPriority);
             sendFrame(client_sc, response, maxPayload);
 
-            logMessage(LogLevel::Debug, "STATS response sent");
             break;
         }
 

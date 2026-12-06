@@ -20,7 +20,6 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, cons
             int result = recvExact(client_sc, buffer, sizeof(buffer));
 
             if (result == 0) {
-                logMessage(LogLevel::Info, "Client disconnected");
                 break;
             }
 
@@ -50,11 +49,6 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, cons
 
             FrameHeader header = decodeHeader(headerBytes);
 
-            logMessage(LogLevel::Debug, "Version: " + to_string(header.version));
-            logMessage(LogLevel::Debug, "Message type: " + to_string(header.message_type));
-            logMessage(LogLevel::Debug, "Command: " + to_string(header.command));
-            logMessage(LogLevel::Debug, "Request ID: " + to_string(header.request_id));
-            logMessage(LogLevel::Debug, "Payload length: " + to_string(header.payload_length));
 
             if (header.payload_length > config.maxPayload) {
                 sendError(client_sc, header.request_id, header.command, ErrorCode::MessageTooLarge, "Payload too large");
@@ -69,15 +63,13 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, cons
                 }
             }
 
-            logMessage(LogLevel::Debug, "Payload received: " + to_string(payload.size()) + " bytes");
 
             vector<uint8_t> fullBytes = headerBytes;
             fullBytes.insert(fullBytes.end(), payload.begin(), payload.end());
             Frame frame = decodeFrame(fullBytes);
 
-            logMessage(LogLevel::Debug, "Frame decoded successfully");
-            logMessage(LogLevel::Debug, "Command: " + to_string(frame.header.command));
-            logMessage(LogLevel::Debug, "Payload size: " + to_string(frame.payload.size()));
+            logMessage(LogLevel::Debug, "Request ID: " + to_string(frame.header.request_id) + ", command: " + to_string(frame.header.command) + ", payload: " + to_string(frame.payload.size()) + " bytes");
+
 
             if (stopping.load()) break;
 
@@ -85,19 +77,15 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, cons
                 processCommand(client_sc, frame, manager, managerMutex, config.protectedMode, allowedTokens, session, config.maxPayload, config.stateFile);
             }
             catch (const RequestError& e) {
-                logMessage(LogLevel::Info, "Request error");
                 sendError(client_sc, frame.header.request_id, frame.header.command, e.code, e.what());
             }
             catch (const invalid_argument& e) {
-                logMessage(LogLevel::Info, "Invalid arguments");
                 sendError(client_sc, frame.header.request_id, frame.header.command, ErrorCode::InvalidArguments, "Invalid request arguments");
             }
             catch (const out_of_range& e) {
-                logMessage(LogLevel::Info, "Invalid arguments");
                 sendError(client_sc, frame.header.request_id, frame.header.command, ErrorCode::InvalidArguments, "Invalid request arguments");
             }
             catch (const logic_error& e) {
-                logMessage(LogLevel::Info, "Invalid transition");
                 sendError(client_sc, frame.header.request_id, frame.header.command, ErrorCode::InvalidTransition, "Invalid task state transition");
             }
             catch (const exception& e) {

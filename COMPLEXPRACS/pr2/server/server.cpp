@@ -103,7 +103,6 @@ int main(int argc, char* argv[]) {
 
     logMessage(LogLevel::Info, "Server is listening on " + config.host + ":" + to_string(config.port));
     logMessage(LogLevel::Info, string("Mode: ") + (config.protectedMode ? "protected" : "open"));
-    logMessage(LogLevel::Info, "State file: " + config.stateFile);
 
     atomic<bool> stopping{false};
     vector<ClientWorker> workers;
@@ -158,7 +157,6 @@ int main(int argc, char* argv[]) {
             continue;
         }
 
-        logMessage(LogLevel::Info, "Client connected");
         auto finished = make_shared<atomic<bool>>(false);
 
         {
@@ -180,7 +178,6 @@ int main(int argc, char* argv[]) {
                 close(client_sc);
                 activeCv.notify_all();
                 finished->store(true);
-                logMessage(LogLevel::Info, "Client connection closed");
             });
         }
         catch (const exception& e) {
