@@ -49,7 +49,6 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, cons
 
             FrameHeader header = decodeHeader(headerBytes);
 
-
             if (header.payload_length > config.maxPayload) {
                 sendError(client_sc, header.request_id, header.command, ErrorCode::MessageTooLarge, "Payload too large");
                 break;
@@ -63,13 +62,11 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex, cons
                 }
             }
 
-
             vector<uint8_t> fullBytes = headerBytes;
             fullBytes.insert(fullBytes.end(), payload.begin(), payload.end());
             Frame frame = decodeFrame(fullBytes);
 
             logMessage(LogLevel::Debug, "Request ID: " + to_string(frame.header.request_id) + ", command: " + to_string(frame.header.command) + ", payload: " + to_string(frame.payload.size()) + " bytes");
-
 
             if (stopping.load()) break;
 
