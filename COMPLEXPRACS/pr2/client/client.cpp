@@ -21,6 +21,8 @@ using namespace std;
 
 void printUsage() {
     cout << "Usage: client_app [--server <address:port>] [--token-file <path>] [--connect-timeout <seconds>] [--response-timeout <seconds>] <command> <args>" << endl;
+    cout << "Server can also be set with TASKCTL_SERVER" << endl;
+    cout << "Token can also be set with TASKCTL_TOKEN or TASKCTL_TOKEN_FILE" << endl;
     cout << "Commands: shell, help, ping, auth, create, get, list, start-next, complete, fail, cancel, stats, quit" << endl;
 }
 

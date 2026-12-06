@@ -14,5 +14,4 @@ struct ClientSession {
     int failedAuthAttempts = 0;
 };
 
-void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mutex& managerMutex, 
-    bool protectedMode, const unordered_set<string>& allowedTokens, ClientSession& session);
+void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mutex& managerMutex, bool protectedMode, const unordered_set<string>& allowedTokens, ClientSession& session, uint32_t maxPayload, const string& stateFile);

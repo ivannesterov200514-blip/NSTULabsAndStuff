@@ -3,13 +3,18 @@
 #include "server_utils.h"
 #include "commands.h"
 #include "protocol.h"
+#include "server_log.h"
 #include <iostream>
 #include <stdexcept>
 #include <vector>
 
 using namespace std;
 
-void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mutex& managerMutex, bool protectedMode, const unordered_set<string>& allowedTokens, ClientSession& session) {
+static void saveTasks(TaskManager& manager, const string& stateFile) {
+    if (!stateFile.empty()) manager.saveToFile(stateFile);
+}
+
+void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mutex& managerMutex, bool protectedMode, const unordered_set<string>& allowedTokens, ClientSession& session, uint32_t maxPayload, const string& stateFile) {
     Command commandType = static_cast<Command>(frame.header.command);
 
     if (!session.helloDone && commandType != Command::Hello) {
@@ -31,11 +36,11 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             }
 
             Frame response = makeHelloResponse(frame.header.request_id);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
             session.helloDone = true;
             session.authenticated = !protectedMode;
-            cout << "HELLO response sent" << endl;
+            logMessage(LogLevel::Debug, "HELLO response sent");
             break;
         }
 
@@ -63,9 +68,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
 
             session.authenticated = true;
             Frame response = makeAuthResponse(frame.header.request_id);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "AUTH response sent" << endl;
+            logMessage(LogLevel::Debug, "AUTH response sent");
             break;
         }
 
@@ -75,9 +80,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             }
 
             Frame response = makePingResponse(frame.header.request_id);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "PING response sent" << endl;
+            logMessage(LogLevel::Debug, "PING response sent");
             break;
         }
 
@@ -87,9 +92,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             }
 
             Frame response = makeQuitResponse(frame.header.request_id);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "QUIT response sent" << endl;
+            logMessage(LogLevel::Debug, "QUIT response sent");
             session.quitRequested = true;
             break;
         }
@@ -104,21 +109,18 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
                 throw invalid_argument("Invalid CREATE payload");
             }
 
-            cout << "Type: " << type << endl;
-            cout << "Priority: " << static_cast<int>(priority) << endl;
-            cout << "Task payload: " << taskPayload << endl;
-
             uint64_t taskId;
 
             {
                 lock_guard<mutex> lock(managerMutex);
                 taskId = manager.createTask(type, taskPayload, priority);
+                saveTasks(manager, stateFile);
             }
 
             Frame response = makeCreateResponse(frame.header.request_id, to_string(taskId));
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "CREATE response sent. Task ID: " << taskId << endl;
+            logMessage(LogLevel::Info, "CREATE task ID: " + to_string(taskId));
             break;
         }
 
@@ -131,7 +133,7 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             }
 
             uint64_t taskId = parseTaskId(taskIdString);
-            cout << "GET task ID: " << taskId << endl;
+            logMessage(LogLevel::Debug, "GET task ID: " + to_string(taskId));
 
             Task task;
 
@@ -145,17 +147,11 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
                 }
             }
 
-            cout << "Task ID: " << task.id << endl;
-            cout << "Type: " << task.type << endl;
-            cout << "Priority: " << task.priority << endl;
-            cout << "Status: " << task.status << endl;
-            cout << "Payload: " << task.payload << endl;
-
             WireTask wireTask = toWireTask(task);
             Frame response = makeGetResponse(frame.header.request_id, wireTask);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "GET response sent" << endl;
+            logMessage(LogLevel::Debug, "GET response sent");
             break;
         }
 
@@ -192,13 +188,13 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             }
 
             Frame response = makeListResponse(frame.header.request_id, wireTasks);
-            if (response.payload.size() > 1024 * 1024) {
+            if (response.payload.size() > maxPayload) {
                 throw RequestError(ErrorCode::MessageTooLarge, "Response too large");
             }
 
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "LIST response sent. Tasks: " << tasks.size() << endl;
+            logMessage(LogLevel::Debug, "LIST response sent. Tasks: " + to_string(tasks.size()));
             break;
         }
 
@@ -213,6 +209,7 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
                 lock_guard<mutex> lock(managerMutex);
                 try {
                     task = *manager.startNextTask();
+                    saveTasks(manager, stateFile);
                 }
                 catch (const out_of_range&) {
                     throw RequestError(ErrorCode::QueueEmpty, "Task queue is empty");
@@ -221,9 +218,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
 
             WireTask wireTask = toWireTask(task);
             Frame response = makeStartNextResponse(frame.header.request_id, wireTask);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "START_NEXT response sent. Task ID: " << task.id << endl;
+            logMessage(LogLevel::Info, "START_NEXT task ID: " + to_string(task.id));
             break;
         }
 
@@ -242,6 +239,7 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
                 lock_guard<mutex> lock(managerMutex);
                 try {
                     manager.completeTask(taskId);
+                    saveTasks(manager, stateFile);
                     task = *manager.getTask(taskId);
                 }
                 catch (const out_of_range&) {
@@ -251,9 +249,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
 
             WireTask wireTask = toWireTask(task);
             Frame response = makeCompleteResponse(frame.header.request_id, wireTask);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "COMPLETE response sent. Task ID: " << taskId << endl;
+            logMessage(LogLevel::Info, "COMPLETE task ID: " + to_string(taskId));
             break;
         }
 
@@ -273,6 +271,7 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
                 lock_guard<mutex> lock(managerMutex);
                 try {
                     manager.failTask(taskId, error);
+                    saveTasks(manager, stateFile);
                     task = *manager.getTask(taskId);
                 }
                 catch (const out_of_range&) {
@@ -282,9 +281,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
 
             WireTask wireTask = toWireTask(task);
             Frame response = makeFailResponse(frame.header.request_id, wireTask);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "FAIL response sent. Task ID: " << taskId << endl;
+            logMessage(LogLevel::Info, "FAIL task ID: " + to_string(taskId));
             break;
         }
 
@@ -303,6 +302,7 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
                 lock_guard<mutex> lock(managerMutex);
                 try {
                     manager.cancelTask(taskId);
+                    saveTasks(manager, stateFile);
                     task = *manager.getTask(taskId);
                 }
                 catch (const out_of_range&) {
@@ -312,9 +312,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
 
             WireTask wireTask = toWireTask(task);
             Frame response = makeCancelResponse(frame.header.request_id, wireTask);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "CANCEL response sent. Task ID: " << taskId << endl;
+            logMessage(LogLevel::Info, "CANCEL task ID: " + to_string(taskId));
             break;
         }
 
@@ -334,9 +334,9 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             uint8_t maxPriority = hasMaxPriority ? static_cast<uint8_t>(stats.max_priority) : 0;
 
             Frame response = makeStatsResponse(frame.header.request_id, stats.total, stats.queued, stats.running, stats.completed, stats.failed, stats.cancelled, hasMaxPriority, maxPriority);
-            sendFrame(client_sc, response);
+            sendFrame(client_sc, response, maxPayload);
 
-            cout << "STATS response sent" << endl;
+            logMessage(LogLevel::Debug, "STATS response sent");
             break;
         }
 

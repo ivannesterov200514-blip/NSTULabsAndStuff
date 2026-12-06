@@ -52,10 +52,12 @@ target_link_libraries(task_core PUBLIC nlohmann_json::nlohmann_json)
 
 add_executable(server_app
     server/server.cpp
+    server/server_config.cpp
     server/server_client.cpp
     server/server_network.cpp
     server/server_commands.cpp
     server/server_utils.cpp
+    server/server_log.cpp
 )
 
 target_include_directories(server_app PRIVATE server)
@@ -69,3 +71,13 @@ add_executable(client_app
 
 target_include_directories(client_app PRIVATE client)
 target_link_libraries(client_app PRIVATE codec_lib)
+
+add_executable(test_protocol_vectors tests/test_protocol_vectors.cpp)
+target_link_libraries(test_protocol_vectors PRIVATE codec_lib GTest::gtest_main)
+gtest_discover_tests(test_protocol_vectors)
+
+add_executable(test_server_integration tests/test_server_integration.cpp)
+target_compile_definitions(test_server_integration PRIVATE SERVER_APP_PATH="$<TARGET_FILE:server_app>" CLIENT_APP_PATH="$<TARGET_FILE:client_app>")
+target_link_libraries(test_server_integration PRIVATE GTest::gtest_main Threads::Threads)
+add_dependencies(test_server_integration server_app client_app)
+gtest_discover_tests(test_server_integration PROPERTIES TIMEOUT 120)
