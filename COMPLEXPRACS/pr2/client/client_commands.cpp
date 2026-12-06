@@ -1,5 +1,4 @@
 #include "client_commands.h"
-#include "client_network.h"
 #include "codec.h"
 #include "commands.h"
 #include <iostream>
@@ -9,6 +8,7 @@
 
 using namespace std;
 
+bool sendRequest(int client_sc, const Frame& request, Frame& response);
 
 bool parseCommand(const string& commandText, Command& command) {
     if (commandText == "hello") command = Command::Hello;
@@ -29,9 +29,10 @@ bool parseCommand(const string& commandText, Command& command) {
 }
 
 void printCommands() {
-    cout << "Доступные команды:" << endl;
+    cout << "Доступные команды (или help, чтобы увидеть эту справку):" << endl;
     cout << "  ping, auth, create, get, list, start-next, complete, fail, cancel, stats, quit" << endl;
     cout << "  create --type <type> --priority <0-100> --payload <text>" << endl;
+    cout << "  В shell текст с пробелами заключайте в кавычки: --payload \"send report\"" << endl;
     cout << "  get <id>" << endl;
     cout << "  list [--status <status>]" << endl;
     cout << "  complete <id>" << endl;
@@ -258,16 +259,19 @@ bool executeCommand(int client_sc, Command command, const vector<string>& args, 
 
         switch (command) {
             case Command::Ping: {
+                if (!response.payload.empty()) throw invalid_argument("Некорректный PING response");
                 cout << "PING successful" << endl;
                 break;
             }
 
             case Command::Quit: {
+                if (!response.payload.empty()) throw invalid_argument("Некорректный QUIT response");
                 cout << "Соединение закрыто" << endl;
                 break;
             }
 
             case Command::Auth: {
+                if (!response.payload.empty()) throw invalid_argument("Некорректный AUTH response");
                 cout << "AUTH successful" << endl;
                 break;
             }
