@@ -214,82 +214,27 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             break;
         }
 
-        case Command::Complete: {
-            size_t pos = 0;
-            string taskIdString = readValidShortString(frame.payload, pos);
-
-            if (pos != frame.payload.size()) {
-                throw invalid_argument("Invalid COMPLETE payload");
-            }
-
-            uint64_t taskId = parseTaskId(taskIdString);
-            Task task;
-
-            {
-                lock_guard<mutex> lock(managerMutex);
-                try {
-                    manager.completeTask(taskId);
-                    saveTasks(manager, stateFile);
-                    task = *manager.getTask(taskId);
-                }
-                catch (const out_of_range&) {
-                    throw RequestError(ErrorCode::NotFound, "Task not found");
-                }
-            }
-
-            WireTask wireTask = toWireTask(task);
-            Frame response = makeCompleteResponse(frame.header.request_id, wireTask);
-            sendFrame(client_sc, response, maxPayload);
-
-            break;
-        }
-
-        case Command::Fail: {
-            size_t pos = 0;
-            string taskIdString = readValidShortString(frame.payload, pos);
-            string error = readValidShortString(frame.payload, pos);
-
-            if (pos != frame.payload.size()) {
-                throw invalid_argument("Invalid FAIL payload");
-            }
-
-            uint64_t taskId = parseTaskId(taskIdString);
-            Task task;
-
-            {
-                lock_guard<mutex> lock(managerMutex);
-                try {
-                    manager.failTask(taskId, error);
-                    saveTasks(manager, stateFile);
-                    task = *manager.getTask(taskId);
-                }
-                catch (const out_of_range&) {
-                    throw RequestError(ErrorCode::NotFound, "Task not found");
-                }
-            }
-
-            WireTask wireTask = toWireTask(task);
-            Frame response = makeFailResponse(frame.header.request_id, wireTask);
-            sendFrame(client_sc, response, maxPayload);
-
-            break;
-        }
-
+        case Command::Complete:
+        case Command::Fail:
         case Command::Cancel: {
             size_t pos = 0;
             string taskIdString = readValidShortString(frame.payload, pos);
-
+            string error;
+            if (commandType == Command::Fail) {
+                error = readValidShortString(frame.payload, pos);
+            }
             if (pos != frame.payload.size()) {
-                throw invalid_argument("Invalid CANCEL payload");
+                throw invalid_argument("Invalid task update payload");
             }
 
             uint64_t taskId = parseTaskId(taskIdString);
             Task task;
-
             {
                 lock_guard<mutex> lock(managerMutex);
                 try {
-                    manager.cancelTask(taskId);
+                    if (commandType == Command::Complete) manager.completeTask(taskId);
+                    else if (commandType == Command::Fail) manager.failTask(taskId, error);
+                    else manager.cancelTask(taskId);
                     saveTasks(manager, stateFile);
                     task = *manager.getTask(taskId);
                 }
@@ -299,9 +244,17 @@ void processCommand(int client_sc, const Frame& frame, TaskManager& manager, mut
             }
 
             WireTask wireTask = toWireTask(task);
-            Frame response = makeCancelResponse(frame.header.request_id, wireTask);
+            Frame response;
+            if (commandType == Command::Complete) {
+                response = makeCompleteResponse(frame.header.request_id, wireTask);
+            }
+            else if (commandType == Command::Fail) {
+                response = makeFailResponse(frame.header.request_id, wireTask);
+            }
+            else {
+                response = makeCancelResponse(frame.header.request_id, wireTask);
+            }
             sendFrame(client_sc, response, maxPayload);
-
             break;
         }
 

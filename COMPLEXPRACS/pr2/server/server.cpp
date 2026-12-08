@@ -9,6 +9,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <errno.h>
+#include <cstring>
 #include <thread>
 #include <mutex>
 #include <atomic>
@@ -31,6 +32,18 @@ struct ClientWorker {
     thread worker;
     shared_ptr<atomic<bool>> finished;
 };
+
+static void reapFinishedWorkers(vector<ClientWorker>& workers) {
+    for (auto it = workers.begin(); it != workers.end();) {
+        if (it->finished->load()) {
+            it->worker.join();
+            it = workers.erase(it);
+        }
+        else {
+            ++it;
+        }
+    }
+}
 
 int main(int argc, char* argv[]) {
     if (argc == 2 && string(argv[1]) == "--help") {
@@ -90,7 +103,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (bind(server_sc, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == -1) {
-        logMessage(LogLevel::Error, "Bind failed");
+        logMessage(LogLevel::Error, string("Bind failed: ") + strerror(errno));
         close(server_sc);
         return 1;
     }
@@ -112,15 +125,7 @@ int main(int argc, char* argv[]) {
     int exitCode = 0;
 
     while (!stopRequested) {
-        for (auto it = workers.begin(); it != workers.end();) {
-            if (it->finished->load()) {
-                it->worker.join();
-                it = workers.erase(it);
-            }
-            else {
-                ++it;
-            }
-        }
+        reapFinishedWorkers(workers);
 
         pollfd serverPoll{};
         serverPoll.fd = server_sc;

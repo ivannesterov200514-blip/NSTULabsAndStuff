@@ -1,3 +1,6 @@
+#include <sstream>
+#include <iomanip>
+#include <ctime>
 #include "client_commands.h"
 #include "codec.h"
 #include "commands.h"
@@ -32,7 +35,7 @@ void printCommands() {
     cout << "Доступные команды (или help, чтобы увидеть эту справку):" << endl;
     cout << "  ping, auth, create, get, list, start-next, complete, fail, cancel, stats, quit" << endl;
     cout << "  create --type <type> --priority <0-100> --payload <text>" << endl;
-    cout << "  В shell текст с пробелами заключайте в кавычки: --payload \"send report\"" << endl;
+    cout << "  В shell:" << endl;
     cout << "  get <id>" << endl;
     cout << "  list [--status <status>]" << endl;
     cout << "  complete <id>" << endl;
@@ -77,10 +80,19 @@ string statusToString(uint8_t status) {
     }
 }
 
+static string formatTime(uint64_t timestampMs) {
+    time_t timestamp = static_cast<time_t>(timestampMs / 1000);
+    tm timeInfo{};
+    if (localtime_r(&timestamp, &timeInfo) == nullptr) return "Invalid time";
+    ostringstream result;
+    result << put_time(&timeInfo, "%d.%m.%Y %H:%M:%S");
+    return result.str();
+}
+
 void printTask(const WireTask& task) {
     cout << "ID: " << task.id << "\nType: " << task.type << "\nPayload: " << task.payload
          << "\nPriority: " << static_cast<int>(task.priority) << "\nStatus: " << statusToString(task.status)
-         << "\nCreated At (Unix ms): " << task.created_at << "\nUpdated At (Unix ms): " << task.updated_at
+         << "\nCreated At: " << formatTime(task.created_at) << "\nUpdated At: " << formatTime(task.updated_at)
          << "\nError: " << task.error << endl;
 }
 
@@ -307,21 +319,19 @@ bool executeCommand(int client_sc, Command command, const vector<string>& args, 
                 break;
             }
 
-            case Command::Complete: {
-                WireTask task = readTask(response.payload, pos);
-                cout << "Задача " << task.id << " успешно завершена!" << endl;
-                break;
-            }
-
-            case Command::Fail: {
-                WireTask task = readTask(response.payload, pos);
-                cout << "Задача " << task.id << " завершена с ошибкой: " << task.error << endl;
-                break;
-            }
-
+            case Command::Complete:
+            case Command::Fail:
             case Command::Cancel: {
                 WireTask task = readTask(response.payload, pos);
-                cout << "Задача " << task.id << " отменена" << endl;
+                if (command == Command::Complete) {
+                    cout << "Задача " << task.id << " успешно завершена!" << endl;
+                }
+                else if (command == Command::Fail) {
+                    cout << "Задача " << task.id << " завершена с ошибкой: " << task.error << endl;
+                }
+                else {
+                    cout << "Задача " << task.id << " отменена" << endl;
+                }
                 break;
             }
 

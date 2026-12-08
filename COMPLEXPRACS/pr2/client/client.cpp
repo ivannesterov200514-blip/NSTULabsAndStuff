@@ -148,6 +148,51 @@ int runShell(int client_sc, uint64_t& request_id) {
     }
 }
 
+static sockaddr_in parseServerAddress(const string& serverAddress) {
+    size_t colon = serverAddress.rfind(':');
+    if (colon == string::npos || colon == 0 || colon == serverAddress.size() - 1) {
+        throw invalid_argument("Invalid server address");
+    }
+    string ip = serverAddress.substr(0, colon);
+    string portText = serverAddress.substr(colon + 1);
+    size_t pos = 0;
+    int port = stoi(portText, &pos);
+    if (pos != portText.size() || port < 1 || port > 65535) {
+        throw invalid_argument("Invalid server port");
+    }
+
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(static_cast<uint16_t>(port));
+    if (inet_pton(AF_INET, ip.c_str(), &address.sin_addr) != 1) {
+        throw invalid_argument("Invalid IPv4 address");
+    }
+    return address;
+}
+
+static int openConnection(const sockaddr_in& address, int connectTimeout, int responseTimeout) {
+    int client_sc = socket(AF_INET, SOCK_STREAM, 0);
+    if (client_sc == -1) {
+        cerr << "Socket creation failed" << endl;
+        return -1;
+    }
+    if (!connectWithTimeout(client_sc, address, connectTimeout)) {
+        cerr << "Could not connect to server" << endl;
+        close(client_sc);
+        return -1;
+    }
+
+    timeval timeout{};
+    timeout.tv_sec = responseTimeout;
+    if (setsockopt(client_sc, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) == -1 ||
+        setsockopt(client_sc, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout)) == -1) {
+        cerr << "Failed to configure socket timeout" << endl;
+        close(client_sc);
+        return -1;
+    }
+    return client_sc;
+}
+
 int main(int argc, char* argv[]) {
     string serverAddress;
     string tokenFile;
@@ -210,48 +255,9 @@ int main(int argc, char* argv[]) {
             throw invalid_argument("Unknown command: " + commandText);
         }
 
-        size_t colon = serverAddress.rfind(':');
-
-        if (colon == string::npos || colon == 0 || colon == serverAddress.size() - 1) {
-            throw invalid_argument("Invalid server address");
-        }
-
-        string ip = serverAddress.substr(0, colon);
-        string portText = serverAddress.substr(colon + 1);
-        size_t pos = 0;
-        int port = stoi(portText, &pos);
-
-        if (pos != portText.size() || port < 1 || port > 65535) throw invalid_argument("Invalid server port");
-
-        sockaddr_in address{};
-        address.sin_family = AF_INET;
-        address.sin_port = htons(static_cast<uint16_t>(port));
-
-        if (inet_pton(AF_INET, ip.c_str(), &address.sin_addr) != 1) {
-            throw invalid_argument("Invalid IPv4 address");
-        }
-
-        int client_sc = socket(AF_INET, SOCK_STREAM, 0);
-
-        if (client_sc == -1) {
-            cerr << "Socket creation failed" << endl;
-            return 1;
-        }
-
-        if (!connectWithTimeout(client_sc, address, connectTimeout)) {
-            cerr << "Could not connect to server" << endl;
-            close(client_sc);
-            return 1;
-        }
-
-        timeval timeout{};
-        timeout.tv_sec = responseTimeout;
-
-        if (setsockopt(client_sc, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) == -1 || setsockopt(client_sc, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout)) == -1) {
-            cerr << "Failed to configure socket timeout" << endl;
-            close(client_sc);
-            return 1;
-        }
+        sockaddr_in address = parseServerAddress(serverAddress);
+        int client_sc = openConnection(address, connectTimeout, responseTimeout);
+        if (client_sc == -1) return 1;
 
         cout << "Connected to server" << endl;
 
