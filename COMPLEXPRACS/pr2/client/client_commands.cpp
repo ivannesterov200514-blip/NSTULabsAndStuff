@@ -5,6 +5,9 @@
 #include <fstream>
 #include <cstdlib>
 #include <stdexcept>
+#include <ctime>
+#include <iomanip>
+#include <sstream>
 
 using namespace std;
 
@@ -38,7 +41,7 @@ void printCommands() {
     cout << "  complete <id>" << endl;
     cout << "  fail <id> --error <text>" << endl;
     cout << "  cancel <id>" << endl;
-    cout << "  auth --token-file <path> или auth (токен из TASKCTL_TOKEN)" << endl;
+    cout << "  auth --token-file <path> или auth (токен)" << endl;
 }
 
 string parseTaskId(const string& idText) {
@@ -77,10 +80,22 @@ string statusToString(uint8_t status) {
     }
 }
 
+string formatTime(uint64_t timestampMs) {
+    time_t timestamp = static_cast<time_t>(timestampMs / 1000);
+    tm timeInfo{};
+
+    if (localtime_r(&timestamp, &timeInfo) == nullptr) return "Invalid time";
+
+    ostringstream result;
+    result << put_time(&timeInfo, "%d.%m.%Y %H:%M:%S");
+
+    return result.str();
+}
+
 void printTask(const WireTask& task) {
     cout << "ID: " << task.id << "\nType: " << task.type << "\nPayload: " << task.payload
          << "\nPriority: " << static_cast<int>(task.priority) << "\nStatus: " << statusToString(task.status)
-         << "\nCreated At (Unix ms): " << task.created_at << "\nUpdated At (Unix ms): " << task.updated_at
+         << "\nCreated At: " << formatTime(task.created_at) << "\nUpdated At: " << formatTime(task.updated_at)
          << "\nError: " << task.error << endl;
 }
 
