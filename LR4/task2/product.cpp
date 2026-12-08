@@ -4,6 +4,7 @@
 #include <functional>
 #include <iostream>
 #include <iomanip>
+#include <string>
 
 vector<Product> generate_products(int size) {
     mt19937 gen(18);
@@ -72,12 +73,23 @@ vector<size_t> filter_parallel(const vector<Product>& products, int threadCount,
 
 void print_products(ostream& out, const vector<Product>& products,
                     const vector<size_t>& result) {
-    out << fixed << setprecision(2);
-    out << "ID\tWeight(g)\tkcal/100g\tProteins(g)\tFats(g)\tCarbs(g)\tTotal kcal\n";
+    out << fixed << setprecision(2) << right;
+    out << setw(10) << "ID" << ' '
+        << setw(10) << "Weight(g)" << ' '
+        << setw(10) << "kcal/100g" << ' '
+        << setw(12) << "Proteins(g)" << ' '
+        << setw(8) << "Fats(g)" << ' '
+        << setw(9) << "Carbs(g)" << ' '
+        << setw(12) << "Total kcal" << '\n';
+    out << string(77, '-') << '\n';
     for (size_t i : result) {
         const Product& p = products[i];
-        out << i + 1 << '\t' << p.weight << '\t' << p.calories << '\t'
-            << p.proteins << '\t' << p.fats << '\t' << p.carbohydrates << '\t'
-            << total_calories(p) << '\n';
+        out << setw(10) << i + 1 << ' '
+            << setw(10) << p.weight << ' '
+            << setw(10) << p.calories << ' '
+            << setw(12) << p.proteins << ' '
+            << setw(8) << p.fats << ' '
+            << setw(9) << p.carbohydrates << ' '
+            << setw(12) << total_calories(p) << '\n';
     }
 }

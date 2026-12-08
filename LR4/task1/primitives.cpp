@@ -25,7 +25,8 @@ void SpinWait::unlock() {
     flag.clear(memory_order_release);
 }
 
-Monitor::Monitor(vector<RaceChar>& result) : result(result) {}
+Monitor::Monitor(vector<RaceChar>& result) : result(result) {
+}
 
 void Monitor::write(int id, char symbol) {
     lock_guard<mutex> lock(mtx);

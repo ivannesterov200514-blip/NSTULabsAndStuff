@@ -1,5 +1,6 @@
 #include "readers_writers.h"
 #include <iostream>
+#include <iomanip>
 
 using namespace std;
 
@@ -7,9 +8,12 @@ ReadersWriters::ReadersWriters(Priority priority) : priority(priority) {
 }
 
 void ReadersWriters::print_state(const char* type, int id, const char* event) {
-    cout << type << ' ' << id << ' ' << event
-         << " | active R=" << activeReaders << " W=" << activeWriter
-         << " | waiting R=" << waitingReaders << " W=" << waitingWriters << '\n';
+    cout << left << setw(6) << type << ' ' << right << setw(2) << id
+         << ' ' << left << setw(8) << event << right
+         << " | active R=" << setw(2) << activeReaders
+         << " W=" << setw(2) << activeWriter
+         << " | waiting R=" << setw(2) << waitingReaders
+         << " W=" << setw(2) << waitingWriters << '\n';
 }
 
 void ReadersWriters::lock_read(int id) {
@@ -29,7 +33,7 @@ void ReadersWriters::unlock_read(int id, int value) {
     {
         lock_guard<mutex> lock(mtx);
         activeReaders--;
-        cout << "Reader " << id << " read: " << value << '\n';
+        cout << "Reader " << right << setw(2) << id << " read:   " << setw(4) << value << '\n';
         print_state("Reader", id, "finishes");
     }
     cv.notify_all();
@@ -52,7 +56,7 @@ void ReadersWriters::unlock_write(int id, int value) {
     {
         lock_guard<mutex> lock(mtx);
         activeWriter = false;
-        cout << "Writer " << id << " wrote: " << value << '\n';
+        cout << "Writer " << right << setw(2) << id << " wrote:  " << setw(4) << value << '\n';
         print_state("Writer", id, "finishes");
     }
     cv.notify_all();
