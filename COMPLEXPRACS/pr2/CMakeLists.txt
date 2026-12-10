@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.16)
 
 project(TaskManagerProtocol LANGUAGES CXX)
 
+find_program(CLANG_TIDY_EXE NAMES "clang-tidy")
+if(CLANG_TIDY_EXE)
+    set(CMAKE_CXX_CLANG_TIDY "${CLANG_TIDY_EXE}")
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -81,3 +86,4 @@ target_compile_definitions(test_server_integration PRIVATE SERVER_APP_PATH="$<TA
 target_link_libraries(test_server_integration PRIVATE GTest::gtest_main Threads::Threads)
 add_dependencies(test_server_integration server_app client_app)
 gtest_discover_tests(test_server_integration PROPERTIES TIMEOUT 120)
+

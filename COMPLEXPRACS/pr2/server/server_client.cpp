@@ -61,9 +61,9 @@ void handleClient(int client_sc, TaskManager& manager, mutex& managerMutex,
             if (!receiveRequest(client_sc, config, frame)) break;
 
             logMessage(LogLevel::Debug,
-                       "Request ID: " + to_string(frame.header.request_id) +
-                       ", command: " + to_string(frame.header.command) +
-                       ", payload: " + to_string(frame.payload.size()) + " bytes");
+                "Request ID: " + to_string(frame.header.request_id) +
+                ", command: " + to_string(frame.header.command) +
+                ", payload: " + to_string(frame.payload.size()) + " bytes");
 
             if (stopping.load()) break;
             try {

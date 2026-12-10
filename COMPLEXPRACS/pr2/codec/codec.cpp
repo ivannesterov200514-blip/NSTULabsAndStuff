@@ -1,31 +1,28 @@
 #include "codec.h"
 #include <limits>
 
+const uint8_t ONE_BYTE = 8;
+
 void writeU8(vector<uint8_t>& buffer, uint8_t value) {
     buffer.push_back(value);
 }
 
 void writeU16(vector<uint8_t>& buffer, uint16_t value) {
-    buffer.push_back(static_cast<uint8_t>(value >> 8));
-    buffer.push_back(static_cast<uint8_t>(value & 0xFF));
+    for (size_t idx = sizeof(value); idx > 0; idx-- ) {
+        buffer.push_back(static_cast<uint8_t>(value >> (idx - 1) * ONE_BYTE));
+    }
 }
 
 void writeU32(vector<uint8_t>& buffer, uint32_t value) {
-    buffer.push_back(static_cast<uint8_t>(value >> 24));
-    buffer.push_back(static_cast<uint8_t>(value >> 16));
-    buffer.push_back(static_cast<uint8_t>(value >> 8));
-    buffer.push_back(static_cast<uint8_t>(value & 0xFF));
+    for (size_t idx = sizeof(value); idx > 0; idx-- ) {
+        buffer.push_back(static_cast<uint8_t>(value >> (idx - 1) * ONE_BYTE));
+    }
 }
 
 void writeU64(vector<uint8_t>& buffer, uint64_t value) {
-    buffer.push_back(static_cast<uint8_t>(value >> 56));
-    buffer.push_back(static_cast<uint8_t>(value >> 48));
-    buffer.push_back(static_cast<uint8_t>(value >> 40));
-    buffer.push_back(static_cast<uint8_t>(value >> 32));
-    buffer.push_back(static_cast<uint8_t>(value >> 24));
-    buffer.push_back(static_cast<uint8_t>(value >> 16));
-    buffer.push_back(static_cast<uint8_t>(value >> 8));
-    buffer.push_back(static_cast<uint8_t>(value & 0xFF));
+    for (size_t idx = sizeof(value); idx > 0; idx-- ) {
+        buffer.push_back(static_cast<uint8_t>(value >> (idx - 1) * ONE_BYTE));
+    }
 }
 
 uint8_t readU8(const vector<uint8_t>& buffer, size_t& pos) {
