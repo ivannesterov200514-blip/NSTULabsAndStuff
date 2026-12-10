@@ -122,7 +122,7 @@ bool check_race(const vector<string>& data, const vector<RaceChar>& result) {
 
 void print_race(const vector<string>& data, const vector<RaceChar>& result) {
     size_t count = min(result.size(), size_t(80));
-    cout << "Race (thread:ASCII symbol): ";
+    cout << "Race: ";
     for (size_t i = 0; i < count; i++) {
         cout << result[i].id + 1 << ":'" << result[i].symbol << "' ";
     }

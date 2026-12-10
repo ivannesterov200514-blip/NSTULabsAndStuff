@@ -8,8 +8,7 @@
 
 using namespace std;
 
-void reader(int id, int count, ReadersWriters& rw, int& value,
-            barrier<>& start) {
+void reader(int id, int count, ReadersWriters& rw, int& value, barrier<>& start) {
     start.arrive_and_wait();
     for (int i = 0; i < count; i++) {
         rw.lock_read(id);
@@ -20,8 +19,7 @@ void reader(int id, int count, ReadersWriters& rw, int& value,
     }
 }
 
-void writer(int id, int count, ReadersWriters& rw, int& value,
-            barrier<>& start) {
+void writer(int id, int count, ReadersWriters& rw, int& value, barrier<>& start) {
     start.arrive_and_wait();
     for (int i = 0; i < count; i++) {
         rw.lock_write(id);

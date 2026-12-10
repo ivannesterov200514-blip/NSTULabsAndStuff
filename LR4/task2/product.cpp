@@ -44,8 +44,7 @@ vector<size_t> filter_single(const vector<Product>& products, double K, double U
     return result;
 }
 
-vector<size_t> filter_parallel(const vector<Product>& products, int threadCount,
-                               double K, double U) {
+vector<size_t> filter_parallel(const vector<Product>& products, int threadCount, double K, double U) {
     vector<thread> threads;
     threads.reserve(threadCount);
     vector<vector<size_t>> parts(threadCount);
@@ -53,8 +52,7 @@ vector<size_t> filter_parallel(const vector<Product>& products, int threadCount,
     for (int i = 0; i < threadCount; i++) {
         size_t start = i * size / threadCount;
         size_t end = (i + 1) * size / threadCount;
-        threads.emplace_back(filter_range, cref(products), start, end,
-                             K, U, ref(parts[i]));
+        threads.emplace_back(filter_range, cref(products), start, end, K, U, ref(parts[i]));
     }
     for (thread& t : threads) {
         t.join();
@@ -71,8 +69,7 @@ vector<size_t> filter_parallel(const vector<Product>& products, int threadCount,
     return result;
 }
 
-void print_products(ostream& out, const vector<Product>& products,
-                    const vector<size_t>& result) {
+void print_products(ostream& out, const vector<Product>& products, const vector<size_t>& result) {
     out << fixed << setprecision(2) << right;
     out << setw(10) << "ID" << ' '
         << setw(10) << "Weight(g)" << ' '
