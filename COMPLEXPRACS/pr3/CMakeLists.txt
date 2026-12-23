@@ -27,6 +27,8 @@ find_package(Threads REQUIRED)
 
 add_executable(web_api
     main.cpp
+    api/api.cpp
+    auth/auth.cpp
 )
 
 target_link_libraries(web_api PRIVATE

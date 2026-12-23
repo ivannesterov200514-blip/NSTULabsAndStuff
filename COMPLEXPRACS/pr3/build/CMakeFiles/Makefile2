@@ -130,12 +130,12 @@ _deps/nlohmann_json-build/clean:
 CMakeFiles/web_api.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/web_api.dir/build.make CMakeFiles/web_api.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/web_api.dir/build.make CMakeFiles/web_api.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/build/CMakeFiles --progress-num=1,2 "Built target web_api"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/build/CMakeFiles --progress-num=1,2,3 "Built target web_api"
 .PHONY : CMakeFiles/web_api.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/web_api.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/build/CMakeFiles 2
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/build/CMakeFiles 3
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/web_api.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/build/CMakeFiles 0
 .PHONY : CMakeFiles/web_api.dir/rule
@@ -147,7 +147,7 @@ web_api: CMakeFiles/web_api.dir/rule
 # codegen rule for target.
 CMakeFiles/web_api.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/web_api.dir/build.make CMakeFiles/web_api.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/build/CMakeFiles --progress-num=1,2 "Finished codegen for target web_api"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/build/CMakeFiles --progress-num=1,2,3 "Finished codegen for target web_api"
 .PHONY : CMakeFiles/web_api.dir/codegen
 
 # clean rule for target.

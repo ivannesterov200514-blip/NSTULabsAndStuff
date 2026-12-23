@@ -8,6 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/api/api.cpp" "CMakeFiles/web_api.dir/api/api.cpp.o" "gcc" "CMakeFiles/web_api.dir/api/api.cpp.o.d"
   "/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr3/main.cpp" "CMakeFiles/web_api.dir/main.cpp.o" "gcc" "CMakeFiles/web_api.dir/main.cpp.o.d"
   "" "web_api" "gcc" "CMakeFiles/web_api.dir/link.d"
   )

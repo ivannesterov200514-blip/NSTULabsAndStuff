@@ -1,5 +1,7 @@
 file(REMOVE_RECURSE
   "CMakeFiles/web_api.dir/link.d"
+  "CMakeFiles/web_api.dir/api/api.cpp.o"
+  "CMakeFiles/web_api.dir/api/api.cpp.o.d"
   "CMakeFiles/web_api.dir/main.cpp.o"
   "CMakeFiles/web_api.dir/main.cpp.o.d"
   "web_api"

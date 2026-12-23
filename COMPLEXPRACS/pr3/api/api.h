@@ -1,14 +1,14 @@
-#include <iostream>
+#pragma once
+
 #include <httplib.h>
-#include <nlohmann/json.hpp>
-#include <random>
-#include <sstream>
-#include <iomanip>
-#include <cstdint>
+#include <string>
 
 using namespace std;
-using json = nlohmann::json;
 
 string genReqID();
 bool isValidReqID(const string& reqID);
-void healthLive(const httplib::Request& req, httplib::Response& res);
+httplib::Server::HandlerResponse requestIDMiddleware(const httplib::Request& req, httplib::Response& res);
+
+void sendError(httplib::Response& res, int status, const string& code, const string& message)
+void errorHandler(const httplib::Request&, httplib::Response& res);
+void healthLive(const httplib::Request&, httplib::Response& res);

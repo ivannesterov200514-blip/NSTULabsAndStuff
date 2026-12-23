@@ -194,6 +194,30 @@ web_api/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/web_api.dir/build.make CMakeFiles/web_api.dir/build
 .PHONY : web_api/fast
 
+api/api.o: api/api.cpp.o
+.PHONY : api/api.o
+
+# target to build an object file
+api/api.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/web_api.dir/build.make CMakeFiles/web_api.dir/api/api.cpp.o
+.PHONY : api/api.cpp.o
+
+api/api.i: api/api.cpp.i
+.PHONY : api/api.i
+
+# target to preprocess a source file
+api/api.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/web_api.dir/build.make CMakeFiles/web_api.dir/api/api.cpp.i
+.PHONY : api/api.cpp.i
+
+api/api.s: api/api.cpp.s
+.PHONY : api/api.s
+
+# target to generate assembly for a file
+api/api.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/web_api.dir/build.make CMakeFiles/web_api.dir/api/api.cpp.s
+.PHONY : api/api.cpp.s
+
 main.o: main.cpp.o
 .PHONY : main.o
 
@@ -233,6 +257,9 @@ help:
 	@echo "... package_source"
 	@echo "... rebuild_cache"
 	@echo "... web_api"
+	@echo "... api/api.o"
+	@echo "... api/api.i"
+	@echo "... api/api.s"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"
