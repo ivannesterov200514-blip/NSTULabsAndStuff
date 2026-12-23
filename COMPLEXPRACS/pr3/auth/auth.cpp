@@ -46,9 +46,11 @@ bool isAuthorized(const httplib::Request& req, const std::unordered_set<std::str
 
 httplib::Server::HandlerResponse authMiddleware(const httplib::Request& req, httplib::Response& res, const unordered_set<string>& tokens) {
     if (req.path == "/api/v1" || req.path.substr(0, 8) == "/api/v1/") {
-        res.set_header("WWW-Authenticate", "Bearer");
-        sendError(res, 401, "unauthorized", "Необходима авторизация");
-        return httplib::Server::HandlerResponse::Handled;
+        if (!isAuthorized(req, tokens)) {
+            res.set_header("WWW-Authenticate", "Bearer");
+            sendError(res, 401, "unauthorized", "Необходима авторизация");
+            return httplib::Server::HandlerResponse::Handled;
+        }
     }
 
     return httplib::Server::HandlerResponse::Unhandled;
