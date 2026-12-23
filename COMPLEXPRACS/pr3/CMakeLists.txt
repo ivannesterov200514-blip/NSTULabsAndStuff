@@ -29,6 +29,13 @@ add_executable(web_api
     main.cpp
     api/api.cpp
     auth/auth.cpp
+    backend/backend.cpp
+    ../pr2/codec/codec.cpp
+    ../pr2/codec/commands.cpp
+)
+
+target_include_directories(web_api PRIVATE
+    ../pr2/codec
 )
 
 target_link_libraries(web_api PRIVATE

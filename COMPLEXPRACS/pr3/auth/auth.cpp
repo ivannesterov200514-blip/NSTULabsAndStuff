@@ -52,6 +52,5 @@ httplib::Server::HandlerResponse authMiddleware(const httplib::Request& req, htt
             return httplib::Server::HandlerResponse::Handled;
         }
     }
-
     return httplib::Server::HandlerResponse::Unhandled;
 }
