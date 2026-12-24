@@ -250,6 +250,23 @@ bool ConnectionPool::isReady() {
     return healthy;
 }
 
+BackendResult ConnectionPool::execute(const Frame& request, Frame& response) {
+    int fd = -1;
+    BackendResult result = acquire(fd);
+
+    if (result != BackendResult::Ok)
+        return result;
+
+    try {
+        result = sendRequest(fd, request, response);
+    } catch (...) {
+        release(fd, false);
+        throw;
+    }
+    release(fd, result == BackendResult::Ok);
+    return result;
+}
+
 ConnectionPool::~ConnectionPool() {
     shutdown();
 }

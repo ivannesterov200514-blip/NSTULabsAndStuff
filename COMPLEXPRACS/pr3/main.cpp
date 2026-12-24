@@ -33,6 +33,30 @@ int main() {
         server.Get("/health/ready", [&pool](const httplib::Request& req, httplib::Response& res) {
             healthReady(req, res, pool);
         });
+        server.Get("/api/v1/stats", [&pool](const httplib::Request& req, httplib::Response& res) {
+            getStats(req, res, pool);
+        });
+        server.Post("/api/v1/tasks", [&pool](const httplib::Request& req, httplib::Response& res) {
+            createTask(req, res, pool);
+        });
+        server.Get("/api/v1/tasks/([^/]+)", [&pool](const httplib::Request& req, httplib::Response& res) {
+            getTask(req, res, pool);
+        });
+        server.Get("/api/v1/tasks", [&pool](const httplib::Request& req, httplib::Response& res) {
+            getTasks(req, res, pool);
+        });
+        server.Post("/api/v1/tasks/claim", [&pool](const httplib::Request& req, httplib::Response& res) {
+            claimTask(req, res, pool);
+        });
+        server.Post("/api/v1/tasks/([^/]+)/complete", [&pool](const httplib::Request& req, httplib::Response& res) {
+            completeTask(req, res, pool);
+        });
+        server.Post("/api/v1/tasks/([^/]+)/cancel", [&pool](const httplib::Request& req, httplib::Response& res) {
+            cancelTask(req, res, pool);
+        });
+        server.Post("/api/v1/tasks/([^/]+)/fail", [&pool](const httplib::Request& req, httplib::Response& res) {
+            failTask(req, res, pool);
+        });
 
         if (!server.listen("0.0.0.0", 8081)) {
             cerr << "Не удалось запустить HTTP-сервер\n";

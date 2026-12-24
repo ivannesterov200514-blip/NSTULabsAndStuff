@@ -4,6 +4,11 @@
 #include <sstream>
 #include <iomanip>
 #include <cstdint>
+#include "../mapping/mapping.h"
+#include "commands.h"
+#include <functional>
+#include "protocol.h"
+#include <cctype>
 
 using json = nlohmann::json;
 
@@ -125,4 +130,405 @@ void healthReady(const httplib::Request&, httplib::Response& res, ConnectionPool
         res.status = 503;
     }
     res.set_content(data.dump(), "application/json; charset=utf-8");
+}
+
+void sendBackendError(httplib::Response& res, BackendResult result) {
+    switch (result) {
+        case BackendResult::Ok:
+            break;
+        case BackendResult::Unavailable:
+            sendError(res, 503, "backend_unavailable", "TCP-сервер недоступен");
+            break;
+        case BackendResult::Timeout:
+            sendError(res, 504, "backend_timeout", "Превышено время ожидания ответа TCP-сервера");
+            break;
+        case BackendResult::ProtocolError:
+            sendError(res, 502, "backend_protocol_error", "Ошибка протокола TCP-сервера");
+            break;
+        case BackendResult::PoolExhausted:
+            res.set_header("Retry-After", "1");
+            sendError(res, 503, "backend_pool_exhausted", "Нет свободных соединений");
+            break;
+    }
+}
+
+uint64_t getBackendRequestID(const httplib::Response& res) {
+    string reqID = res.get_header_value("X-Request-ID");
+    return static_cast<uint64_t>(hash<string>{}(reqID));
+}
+
+void getStats(const httplib::Request&, httplib::Response& res, ConnectionPool& pool) {
+    Frame request = makeStatsRequest(getBackendRequestID(res));
+    Frame response;
+
+    BackendResult result = pool.execute(request, response);
+
+    if (result != BackendResult::Ok) {
+        sendBackendError(res, result);
+        return;
+    }
+
+    if (response.header.message_type != static_cast<uint8_t>(MessageType::Response)) {
+        sendBackendError(res, BackendResult::ProtocolError);
+        return;
+    }
+
+    try {
+        json data = statsToJson(response.payload);
+
+        res.status = 200;
+        res.set_content(data.dump(), "application/json; charset=utf-8");
+    } catch (const bad_alloc&) {
+        throw;
+    } catch (const exception&) {
+        sendBackendError(res, BackendResult::ProtocolError);
+    }
+}
+
+// вспомогашки для createTask
+bool isJsonContent(const httplib::Request& req) {
+    string contentType = req.get_header_value("Content-Type");
+
+    for (char& c : contentType) {
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    }
+    return contentType == "application/json" || contentType == "application/json; charset=utf-8" || contentType == "application/json;charset=utf-8";
+}
+
+size_t utf8Length(const string& text) {
+    size_t count = 0;
+
+    for (unsigned char c : text) {
+        if ((c & 0xC0) != 0x80)
+            count++;
+    }
+
+    return count;
+}
+
+bool isValidCreateData(const json& data) {
+    if (!data.is_object() || data.size() != 3)
+        return false;
+
+    if (!data.contains("type") || !data.contains("payload") || !data.contains("priority"))
+        return false;
+
+    if (!data["type"].is_string() || !data["payload"].is_string() || !data["priority"].is_number_integer())
+        return false;
+
+    string type = data["type"].get<string>();
+
+    if (type.empty() || utf8Length(type) > 64)
+        return false;
+
+    if (data["priority"] < 0 || data["priority"] > 100)
+        return false;
+
+    return true;
+}
+
+void createTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
+    if (!isJsonContent(req)) {
+        sendError(res, 415, "unsupported_media_type", "Ожидается application/json");
+        return;
+    }
+
+    json data = json::parse(req.body, nullptr, false);
+
+    if (data.is_discarded()) {
+        sendError(res, 400, "invalid_json", "Некорректный JSON");
+        return;
+    }
+    if (!isValidCreateData(data)) {
+        sendError(res, 422, "validation_failed", "Некорректные данные задачи");
+        return;
+    }
+
+    string type = data["type"].get<string>();
+    string payload = data["payload"].get<string>();
+    uint8_t priority = data["priority"].get<uint8_t>();
+
+    Frame request = makeCreateRequest(getBackendRequestID(res), type, priority, payload);
+    Frame response;
+    BackendResult result = pool.execute(request, response);
+
+    if (result != BackendResult::Ok) {
+        sendBackendError(res, result);
+        return;
+    }
+    if (response.header.message_type != static_cast<uint8_t>(MessageType::Response)) {
+        sendBackendError(res, BackendResult::ProtocolError);
+        return;
+    }
+
+    try {
+        size_t pos = 0;
+        string id = readShortString(response.payload, pos);
+
+        if (id.empty() || id.find_first_not_of("0123456789") != string::npos || pos != response.payload.size()) {
+            sendBackendError(res, BackendResult::ProtocolError);
+            return;
+        }
+
+        json resultData;
+        resultData["id"] = id;
+
+        res.status = 201;
+        res.set_header("Location", "/api/v1/tasks/" + id);
+        res.set_content(resultData.dump(), "application/json; charset=utf-8");
+    } catch (const bad_alloc&) {
+        throw;
+    } catch (const exception&) {
+        sendBackendError(res, BackendResult::ProtocolError);
+    }
+}
+
+// обработка ошибок бин протокола
+void sendBackendResponseError(httplib::Response& res, const Frame& response) {
+    size_t pos = 0;
+    uint16_t code = readU16(response.payload, pos);
+
+    switch (code) {
+        case 4:
+        case 5:
+            sendBackendError(res, BackendResult::Unavailable);
+            break;
+        case 6:
+            sendError(res, 404, "task_not_found", "Задача не найдена");
+            break;
+        case 7:
+            sendError(res, 409, "invalid_transition", "Недопустимый переход состояния задачи");
+            break;
+        case 8:
+            if (response.header.command == static_cast<uint16_t>(Command::StartNext)) {
+                res.status = 204;
+                res.body.clear();
+            } else {
+                sendBackendError(res, BackendResult::ProtocolError);
+            }
+            break;
+        case 9:
+            sendError(res, 413, "payload_too_large", "Превышен допустимый размер данных");
+            break;
+        case 10:
+        case 11:
+            sendError(res, 422, "validation_failed", "Некорректные данные задачи");
+            break;
+        default:
+            sendBackendError(res, BackendResult::ProtocolError);
+            break;
+    }
+}
+
+void executeTaskCommand(httplib::Response& res, ConnectionPool& pool, const Frame& request) {
+    Frame response;
+    BackendResult result = pool.execute(request, response);
+
+    if (result != BackendResult::Ok) {
+        sendBackendError(res, result);
+        return;
+    }
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
+        sendBackendResponseError(res, response);
+        return;
+    }
+    sendTaskResponse(res, response);
+}
+
+bool isValidTaskID(const string& id) {
+    if (id.empty() || id.size() > 20)
+        return false;
+
+    for (char c : id) {
+        if (c < '0' || c > '9')
+            return false;
+    }
+
+    return true;
+}
+
+void sendTaskResponse(httplib::Response& res, const Frame& response) {
+    try {
+        size_t pos = 0;
+        WireTask task = readTask(response.payload, pos);
+
+        if (pos != response.payload.size())
+            throw invalid_argument("Некорректный размер ответа");
+
+        json data = taskToJson(task);
+        res.status = 200;
+        res.set_content(data.dump(), "application/json; charset=utf-8");
+    } catch (const bad_alloc&) {
+        throw;
+    } catch (const exception&) {
+        sendBackendError(res, BackendResult::ProtocolError);
+    }
+}
+
+void getTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
+    string id = req.matches[1].str();
+
+    if (!isValidTaskID(id)) {
+        sendError(res, 422, "validation_failed", "Некорректный идентификатор задачи");
+        return;
+    }
+
+    Frame request = makeGetRequest(getBackendRequestID(res), id);
+    Frame response;
+    BackendResult result = pool.execute(request, response);
+
+    if (result != BackendResult::Ok) {
+        sendBackendError(res, result);
+        return;
+    }
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
+        sendBackendResponseError(res, response);
+        return;
+    }
+    sendTaskResponse(res, response);
+}
+
+// геттаскс
+bool parseUnsigned(const string& text, uint64_t& result) {
+    if (text.empty())
+        return false;
+
+    for (char c : text) {
+        if (c < '0' || c > '9')
+            return false;
+    }
+    try {
+        result = stoull(text);
+    } catch (const out_of_range&) {
+        return false;
+    }
+    return true;
+}
+
+bool parseListParams(const httplib::Request& req, uint64_t& limit, uint64_t& offset, bool& hasFilter, uint8_t& status) {
+    limit = 50;
+    offset = 0;
+    hasFilter = false;
+    status = 0;
+
+    for (const auto& param : req.params) {
+        if (req.params.count(param.first) > 1)
+            return false;
+
+        if (param.first == "limit") {
+            if (!parseUnsigned(param.second, limit) || limit < 1 || limit > 200)
+                return false;
+
+        } else if (param.first == "offset") {
+            if (!parseUnsigned(param.second, offset))
+                return false;
+
+        } else if (param.first == "status") {
+            if (!stringToStatus(param.second, status))
+                return false;
+
+            hasFilter = true;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+void getTasks(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
+    uint64_t limit, offset;
+    bool hasFilter;
+    uint8_t status;
+
+    if (!parseListParams(req, limit, offset, hasFilter, status)) {
+        sendError(res, 422, "validation_failed", "Некорректные параметры списка");
+        return;
+    }
+    Frame request = makeListRequest(getBackendRequestID(res), hasFilter, status);
+    Frame response;
+    BackendResult result = pool.execute(request, response);
+
+    if (result != BackendResult::Ok) {
+        sendBackendError(res, result);
+        return;
+    }
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
+        sendBackendResponseError(res, response);
+        return;
+    }
+
+    try {
+        json data = listToJson(response.payload, limit, offset);
+
+        res.status = 200;
+        res.set_content(data.dump(), "application/json; charset=utf-8");
+    } catch (const bad_alloc&) {
+        throw;
+    } catch (const exception&) {
+        sendBackendError(res, BackendResult::ProtocolError);
+    }
+}
+
+void claimTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
+    if (!req.body.empty()) {
+        sendError(res, 422, "validation_failed", "Тело запроса должно отсутствовать");
+        return;
+    }
+    Frame request = makeStartNextRequest(getBackendRequestID(res));
+    executeTaskCommand(res, pool, request);
+}
+
+void completeTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
+    string id = req.matches[1].str();
+
+    if (!isValidTaskID(id) || !req.body.empty()) {
+        sendError(res, 422, "validation_failed", "Некорректный запрос");
+        return;
+    }
+    Frame request = makeCompleteRequest(getBackendRequestID(res), id);
+    executeTaskCommand(res, pool, request);
+}
+
+void cancelTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
+    string id = req.matches[1].str();
+
+    if (!isValidTaskID(id) || !req.body.empty()) {
+        sendError(res, 422, "validation_failed", "Некорректный запрос");
+        return;
+    }
+    Frame request = makeCancelRequest(getBackendRequestID(res), id);
+    executeTaskCommand(res, pool, request);
+}
+
+void failTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
+    string id = req.matches[1].str();
+
+    if (!isValidTaskID(id)) {
+        sendError(res, 422, "validation_failed", "Некорректный идентификатор задачи");
+        return;
+    }
+    if (!isJsonContent(req)) {
+        sendError(res, 415, "unsupported_media_type", "Ожидается application/json");
+        return;
+    }
+
+    json data = json::parse(req.body, nullptr, false);
+
+    if (data.is_discarded()) {
+        sendError(res, 400, "invalid_json", "Некорректный JSON");
+        return;
+    }
+    if (!data.is_object() || data.size() != 1 || !data.contains("error") || !data["error"].is_string()) {
+        sendError(res, 422, "validation_failed", "Некорректное поле error");
+        return;
+    }
+
+    string error = data["error"].get<string>();
+
+    if (error.empty() || utf8Length(error) > 512) {
+        sendError(res, 422, "validation_failed", "Некорректная длина описания ошибки");
+        return;
+    }
+    Frame request = makeFailRequest(getBackendRequestID(res), id, error);
+    executeTaskCommand(res, pool, request);
 }

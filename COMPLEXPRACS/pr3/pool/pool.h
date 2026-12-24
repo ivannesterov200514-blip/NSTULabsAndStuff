@@ -51,5 +51,6 @@ public:
     void shutdown();
     size_t readyCount();
     bool isReady();
+    BackendResult execute(const Frame& request, Frame& response);
     ~ConnectionPool();
 };
