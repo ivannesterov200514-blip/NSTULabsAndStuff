@@ -9,6 +9,7 @@
 #include <functional>
 #include "protocol.h"
 #include <cctype>
+#include <stdexcept>
 
 using json = nlohmann::json;
 
@@ -22,7 +23,9 @@ string genReqID() {
 }
 
 bool isValidReqID(const string& reqID) {
-    if (reqID.length() > 64 || reqID.length() < 1) return false;
+    if (reqID.length() > 64 || reqID.length() < 1)
+        return false;
+
     for (char c : reqID) {
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_'))
             return false;
@@ -30,7 +33,6 @@ bool isValidReqID(const string& reqID) {
     return true;
 }
 
-// Это для генерации X-Request-ID запросов
 httplib::Server::HandlerResponse requestIDMiddleware(const httplib::Request& req, httplib::Response& res) {
     string reqID;
     if (req.has_header("X-Request-ID"))
@@ -43,10 +45,11 @@ httplib::Server::HandlerResponse requestIDMiddleware(const httplib::Request& req
     return httplib::Server::HandlerResponse::Unhandled;
 }
 
-// общая функция для ошибок
+// Общая функция для ошибок
 void sendError(httplib::Response& res, int status, const string& code, const string& message) {
     string resID = res.get_header_value("X-Request-ID");
-    if (resID == "") {
+
+    if (resID.empty()) {
         resID = genReqID();
         res.set_header("X-Request-ID", resID);
     }
@@ -62,48 +65,66 @@ void sendError(httplib::Response& res, int status, const string& code, const str
     res.set_content(body, "application/json; charset=utf-8");
 }
 
-void errorHandler(const httplib::Request&, httplib::Response& res) {
-    if (!res.body.empty()) {
+void errorHandler(const httplib::Request& req, httplib::Response& res) {
+    // Некоторые ошибки возникают до вызова middleware
+    if (!res.has_header("X-Request-ID"))
+        requestIDMiddleware(req, res);
+
+    if (res.status < 400 || !res.body.empty())
         return;
-    }
 
     switch (res.status) {
         case 400:
             sendError(res, 400, "bad_request", "Некорректный HTTP-запрос");
             break;
+
         case 401:
+            if (!res.has_header("WWW-Authenticate"))
+                res.set_header("WWW-Authenticate", "Bearer");
+
             sendError(res, 401, "unauthorized", "Необходима авторизация");
             break;
+
         case 404:
             sendError(res, 404, "route_not_found", "Маршрут не найден");
             break;
+
         case 405:
             sendError(res, 405, "method_not_allowed", "Метод не поддерживается");
             break;
+
         case 409:
             sendError(res, 409, "invalid_transition", "Недопустимый переход состояния задачи");
             break;
+
         case 413:
             sendError(res, 413, "payload_too_large", "Превышен допустимый размер тела запроса");
             break;
+
         case 415:
             sendError(res, 415, "unsupported_media_type", "Неподдерживаемый тип содержимого");
             break;
+
         case 422:
             sendError(res, 422, "validation_failed", "Ошибка валидации входных данных");
             break;
+
         case 500:
             sendError(res, 500, "internal_error", "Внутренняя ошибка сервера");
             break;
+
         case 502:
             sendError(res, 502, "backend_protocol_error", "Ошибка протокола TCP-сервера");
             break;
+
         case 503:
             sendError(res, 503, "backend_unavailable", "TCP-сервер недоступен");
             break;
+
         case 504:
             sendError(res, 504, "backend_timeout", "Превышено время ожидания ответа TCP-сервера");
             break;
+
         default:
             sendError(res, res.status, "http_error", "Ошибка обработки HTTP-запроса");
             break;
@@ -132,6 +153,7 @@ void healthReady(const httplib::Request&, httplib::Response& res, ConnectionPool
     res.set_content(data.dump(), "application/json; charset=utf-8");
 }
 
+// Ошибки подключения, тайм-аутов и пула
 void sendBackendError(httplib::Response& res, BackendResult result) {
     switch (result) {
         case BackendResult::Ok:
@@ -152,6 +174,56 @@ void sendBackendError(httplib::Response& res, BackendResult result) {
     }
 }
 
+// ошибки из бин протокола
+void sendBackendResponseError(httplib::Response& res, const Frame& response) {
+    size_t pos = 0;
+
+    uint16_t code = readU16(response.payload, pos);
+
+    switch (code) {
+        case 4:
+        case 5:
+            sendBackendError(res, BackendResult::Unavailable);
+            break;
+
+        case 6:
+            sendError(res, 404, "task_not_found", "Задача не найдена");
+            break;
+
+        case 7:
+            sendError(res, 409, "invalid_transition", "Недопустимый переход состояния задачи");
+            break;
+
+        case 8:
+            if (response.header.command == static_cast<uint16_t>(Command::StartNext)) {
+                res.status = 204;
+                res.body.clear();
+
+            } else {
+                sendBackendError(res, BackendResult::ProtocolError);
+            }
+
+            break;
+
+        case 9:
+            sendError(res, 413, "payload_too_large", "Превышен допустимый размер данных");
+            break;
+
+        case 10:
+        case 11:
+            sendError(res, 422, "validation_failed", "Некорректные данные задачи");
+            break;
+
+        case 12:
+            sendError(res, 500, "internal_error", "Внутренняя ошибка сервера");
+            break;
+
+        default:
+            sendBackendError(res, BackendResult::ProtocolError);
+            break;
+    }
+}
+
 uint64_t getBackendRequestID(const httplib::Response& res) {
     string reqID = res.get_header_value("X-Request-ID");
     return static_cast<uint64_t>(hash<string>{}(reqID));
@@ -168,8 +240,8 @@ void getStats(const httplib::Request&, httplib::Response& res, ConnectionPool& p
         return;
     }
 
-    if (response.header.message_type != static_cast<uint8_t>(MessageType::Response)) {
-        sendBackendError(res, BackendResult::ProtocolError);
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
+        sendBackendResponseError(res, response);
         return;
     }
 
@@ -185,14 +257,46 @@ void getStats(const httplib::Request&, httplib::Response& res, ConnectionPool& p
     }
 }
 
-// вспомогашки для createTask
+// Удаление пробелов в начале и конце строки
+static string trim(const string& text) {
+    size_t start = text.find_first_not_of(" \t");
+
+    if (start == string::npos)
+        return "";
+
+    size_t end = text.find_last_not_of(" \t");
+
+    return text.substr(start, end - start + 1);
+}
+
 bool isJsonContent(const httplib::Request& req) {
     string contentType = req.get_header_value("Content-Type");
 
     for (char& c : contentType) {
         c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
     }
-    return contentType == "application/json" || contentType == "application/json; charset=utf-8" || contentType == "application/json;charset=utf-8";
+
+    size_t semicolon = contentType.find(';');
+
+    string mediaType = trim(contentType.substr(0, semicolon));
+
+    if (mediaType != "application/json")
+        return false;
+
+    if (semicolon == string::npos)
+        return true;
+
+    string parameter = trim(contentType.substr(semicolon + 1));
+
+    size_t equal = parameter.find('=');
+
+    if (equal == string::npos)
+        return false;
+
+    string parameterName = trim(parameter.substr(0, equal));
+    string parameterValue = trim(parameter.substr(equal + 1));
+
+    return parameterName == "charset" && (parameterValue == "utf-8" || parameterValue == "\"utf-8\"");
 }
 
 size_t utf8Length(const string& text) {
@@ -221,9 +325,34 @@ bool isValidCreateData(const json& data) {
     if (type.empty() || utf8Length(type) > 64)
         return false;
 
-    if (data["priority"] < 0 || data["priority"] > 100)
+    // Отдельно проверяем беззнаковые числа, чтобы избежать переполнения
+    if (data["priority"].is_number_unsigned()) {
+        if (data["priority"].get<uint64_t>() > 100)
+            return false;
+
+    } else {
+        int64_t priority = data["priority"].get<int64_t>();
+
+        if (priority < 0 || priority > 100)
+            return false;
+    }
+
+    return true;
+}
+
+bool isValidTaskID(const string& id) {
+    if (id.empty() || id.size() > 20)
         return false;
 
+    for (char c : id) {
+        if (c < '0' || c > '9')
+            return false;
+    }
+    try {
+        stoull(id);
+    } catch (const exception&) {
+        return false;
+    }
     return true;
 }
 
@@ -256,8 +385,9 @@ void createTask(const httplib::Request& req, httplib::Response& res, ConnectionP
         sendBackendError(res, result);
         return;
     }
-    if (response.header.message_type != static_cast<uint8_t>(MessageType::Response)) {
-        sendBackendError(res, BackendResult::ProtocolError);
+
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
+        sendBackendResponseError(res, response);
         return;
     }
 
@@ -265,7 +395,7 @@ void createTask(const httplib::Request& req, httplib::Response& res, ConnectionP
         size_t pos = 0;
         string id = readShortString(response.payload, pos);
 
-        if (id.empty() || id.find_first_not_of("0123456789") != string::npos || pos != response.payload.size()) {
+        if (!isValidTaskID(id) || pos != response.payload.size()) {
             sendBackendError(res, BackendResult::ProtocolError);
             return;
         }
@@ -281,55 +411,6 @@ void createTask(const httplib::Request& req, httplib::Response& res, ConnectionP
     } catch (const exception&) {
         sendBackendError(res, BackendResult::ProtocolError);
     }
-}
-
-// обработка ошибок бин протокола
-void sendBackendResponseError(httplib::Response& res, const Frame& response) {
-    size_t pos = 0;
-    uint16_t code = readU16(response.payload, pos);
-
-    switch (code) {
-        case 4:
-        case 5:
-            sendBackendError(res, BackendResult::Unavailable);
-            break;
-        case 6:
-            sendError(res, 404, "task_not_found", "Задача не найдена");
-            break;
-        case 7:
-            sendError(res, 409, "invalid_transition", "Недопустимый переход состояния задачи");
-            break;
-        case 8:
-            if (response.header.command == static_cast<uint16_t>(Command::StartNext)) {
-                res.status = 204;
-                res.body.clear();
-            } else {
-                sendBackendError(res, BackendResult::ProtocolError);
-            }
-            break;
-        case 9:
-            sendError(res, 413, "payload_too_large", "Превышен допустимый размер данных");
-            break;
-        case 10:
-        case 11:
-            sendError(res, 422, "validation_failed", "Некорректные данные задачи");
-            break;
-        default:
-            sendBackendError(res, BackendResult::ProtocolError);
-            break;
-    }
-}
-
-bool isValidTaskID(const string& id) {
-    if (id.empty() || id.size() > 20)
-        return false;
-
-    for (char c : id) {
-        if (c < '0' || c > '9')
-            return false;
-    }
-
-    return true;
 }
 
 void sendTaskResponse(httplib::Response& res, const Frame& response) {
@@ -374,21 +455,10 @@ void getTask(const httplib::Request& req, httplib::Response& res, ConnectionPool
     }
 
     Frame request = makeGetRequest(getBackendRequestID(res), id);
-    Frame response;
-    BackendResult result = pool.execute(request, response);
-
-    if (result != BackendResult::Ok) {
-        sendBackendError(res, result);
-        return;
-    }
-    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
-        sendBackendResponseError(res, response);
-        return;
-    }
-    sendTaskResponse(res, response);
+    executeTaskCommand(res, pool, request);
 }
 
-// геттаскс
+// Вспомогательные функции для получения списка
 bool parseUnsigned(const string& text, uint64_t& result) {
     if (text.empty())
         return false;

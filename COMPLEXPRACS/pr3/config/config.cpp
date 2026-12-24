@@ -55,8 +55,14 @@ AppConfig loadConfig(int argc, char* argv[]) {
             config.pool.maxWaiters = parseNumber(value, 0, 10000);
         else if (option == "--connect-timeout")
             config.pool.connectTimeout = static_cast<int>(parseNumber(value, 1, 300));
-        else if (option == "--response-timeout")
-            config.pool.responseTimeout = static_cast<int>(parseNumber(value, 1, 300));
+        else if (option == "--response-timeout") {
+            config.pool.readTimeout = static_cast<int>(parseNumber(value, 1, 300));
+            config.pool.writeTimeout = config.pool.readTimeout;
+        }
+        else if (option == "--read-timeout")
+            config.pool.readTimeout = static_cast<int>(parseNumber(value, 1, 300));
+        else if (option == "--write-timeout")
+            config.pool.writeTimeout = static_cast<int>(parseNumber(value, 1, 300));
         else if (option == "--acquire-timeout")
             config.pool.acquireTimeout = static_cast<int>(parseNumber(value, 1, 300000));
         else if (option == "--idle-timeout")

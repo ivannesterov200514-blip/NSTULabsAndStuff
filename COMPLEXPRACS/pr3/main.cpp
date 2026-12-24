@@ -58,6 +58,14 @@ int main(int argc, char* argv[]) {
         httplib::Server server;
 
         server.set_payload_max_length(config.maxRequestBody);
+        int httpTimeout = config.shutdownTimeout;
+
+        if (httpTimeout > 5)
+            httpTimeout = 5;
+
+        server.set_read_timeout(httpTimeout, 0);
+        server.set_write_timeout(httpTimeout, 0);
+        server.set_keep_alive_timeout(httpTimeout);
 
         server.set_pre_routing_handler([&tokens](const httplib::Request& req, httplib::Response& res) {
             startRequestLog();
@@ -66,14 +74,20 @@ int main(int argc, char* argv[]) {
 
             if (result == httplib::Server::HandlerResponse::Handled)
                 return result;
-                
+
             return methodMiddleware(req, res);
         });
         server.set_logger([&config](const httplib::Request& req, const httplib::Response& res) {
             logRequest(req, res, config.logLevel);
         });
-
         server.set_error_handler(errorHandler);
+        server.set_exception_handler([](const httplib::Request& req, httplib::Response& res, exception_ptr) {
+            if (!res.has_header("X-Request-ID"))
+                requestIDMiddleware(req, res);
+
+            sendError(res, 500, "internal_error", "Внутренняя ошибка сервера");
+        });
+
         server.Get("/health/live", healthLive);
         server.Get("/health/ready", [&pool](const httplib::Request& req, httplib::Response& res) {
             healthReady(req, res, pool);
