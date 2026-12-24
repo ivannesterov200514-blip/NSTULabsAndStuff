@@ -1,3 +1,4 @@
+#pragma once
 #include "../backend/backend.h"
 #include <vector>
 #include <mutex>

@@ -320,21 +320,6 @@ void sendBackendResponseError(httplib::Response& res, const Frame& response) {
     }
 }
 
-void executeTaskCommand(httplib::Response& res, ConnectionPool& pool, const Frame& request) {
-    Frame response;
-    BackendResult result = pool.execute(request, response);
-
-    if (result != BackendResult::Ok) {
-        sendBackendError(res, result);
-        return;
-    }
-    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
-        sendBackendResponseError(res, response);
-        return;
-    }
-    sendTaskResponse(res, response);
-}
-
 bool isValidTaskID(const string& id) {
     if (id.empty() || id.size() > 20)
         return false;
@@ -363,6 +348,21 @@ void sendTaskResponse(httplib::Response& res, const Frame& response) {
     } catch (const exception&) {
         sendBackendError(res, BackendResult::ProtocolError);
     }
+}
+
+void executeTaskCommand(httplib::Response& res, ConnectionPool& pool, const Frame& request) {
+    Frame response;
+    BackendResult result = pool.execute(request, response);
+
+    if (result != BackendResult::Ok) {
+        sendBackendError(res, result);
+        return;
+    }
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
+        sendBackendResponseError(res, response);
+        return;
+    }
+    sendTaskResponse(res, response);
 }
 
 void getTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool) {
@@ -531,4 +531,58 @@ void failTask(const httplib::Request& req, httplib::Response& res, ConnectionPoo
     }
     Frame request = makeFailRequest(getBackendRequestID(res), id, error);
     executeTaskCommand(res, pool, request);
+}
+
+static string getAllowedMethods(const string& path) {
+    if (path == "/health/live" || path == "/health/ready" || path == "/api/v1/stats")
+        return "GET, HEAD";
+
+    if (path == "/api/v1/tasks")
+        return "GET, HEAD, POST";
+
+    if (path == "/api/v1/tasks/claim")
+        return "POST";
+
+    string prefix = "/api/v1/tasks/";
+
+    if (path.rfind(prefix, 0) != 0)
+        return "";
+
+    string rest = path.substr(prefix.size());
+
+    if (rest.empty())
+        return "";
+
+    size_t slash = rest.find('/');
+
+    if (slash == string::npos)
+        return "GET, HEAD";
+
+    if (slash == 0)
+        return "";
+
+    string action = rest.substr(slash + 1);
+
+    if (action == "complete" || action == "fail" || action == "cancel")
+        return "POST";
+
+    return "";
+}
+
+httplib::Server::HandlerResponse methodMiddleware(const httplib::Request& req, httplib::Response& res) {
+    string allowed = getAllowedMethods(req.path);
+
+    if (allowed.empty())
+        return httplib::Server::HandlerResponse::Unhandled;
+
+    if ((req.method == "GET" || req.method == "HEAD") && allowed.find("GET") != string::npos)
+        return httplib::Server::HandlerResponse::Unhandled;
+
+    if (req.method == "POST" && allowed.find("POST") != string::npos)
+        return httplib::Server::HandlerResponse::Unhandled;
+
+    res.set_header("Allow", allowed);
+    sendError(res, 405, "method_not_allowed", "Метод не поддерживается");
+
+    return httplib::Server::HandlerResponse::Handled;
 }

@@ -1,6 +1,7 @@
 #include "pool.h"
 #include <unistd.h>
 #include <stdexcept>
+#include "../logs/logg.h"
 
 ConnectionPool::ConnectionPool(const PoolConfig& config) : config(config) {
     if (config.minConnections == 0 || config.minConnections > config.maxConnections)
@@ -252,18 +253,25 @@ bool ConnectionPool::isReady() {
 
 BackendResult ConnectionPool::execute(const Frame& request, Frame& response) {
     int fd = -1;
+    auto start = chrono::steady_clock::now();
+
     BackendResult result = acquire(fd);
+    long long waitMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now() - start).count();
 
-    if (result != BackendResult::Ok)
+    if (result != BackendResult::Ok) {
+        recordBackendLog(result, -1, waitMs);
         return result;
-
+    }
     try {
         result = sendRequest(fd, request, response);
     } catch (...) {
         release(fd, false);
+        recordBackendLog(BackendResult::Unavailable, fd, waitMs);
         throw;
     }
+
     release(fd, result == BackendResult::Ok);
+    recordBackendLog(result, fd, waitMs);
     return result;
 }
 

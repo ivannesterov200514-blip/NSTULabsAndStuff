@@ -25,3 +25,4 @@ void completeTask(const httplib::Request& req, httplib::Response& res, Connectio
 void cancelTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool);
 void failTask(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool);
 
+httplib::Server::HandlerResponse methodMiddleware(const httplib::Request& req, httplib::Response& res);

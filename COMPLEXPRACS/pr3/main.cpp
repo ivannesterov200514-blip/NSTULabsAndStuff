@@ -1,31 +1,40 @@
 #include "api/api.h"
 #include "auth/auth.h"
+#include "config/config.h"
 #include <iostream>
 #include <exception>
-#include "backend/backend.h"
-#include <unistd.h>
+#include "logs/logg.h"
 
-int main() {
+int main(int argc, char* argv[]) {
     try {
-        const auto tokens = loadTokens("http_tokens.txt");
+        AppConfig config = loadConfig(argc, argv);
+        unordered_set<string> tokens = loadTokens(config.tokenFile);
+        ConnectionPool pool(config.pool);
 
-        int fd = -1;
-        BackendResult result = openReadyConnection("127.0.0.1:8080", 5, 5, "", fd);
+        size_t ready = pool.readyCount();
 
-        if (result == BackendResult::Ok) {
-            cout << "TCP-соединение успешно установлено" << endl;
-            close(fd);
+        if (ready > 0) {
+            cout << "TCP-соединения успешно установлены: " << ready << endl;
         } else {
-            cerr << "Ошибка подключения к TCP-серверу" << endl;
+            cerr << "Нет готовых TCP-соединений" << endl;
         }
-        PoolConfig config;
-        ConnectionPool pool(config);
 
         httplib::Server server;
 
+        server.set_payload_max_length(config.maxRequestBody);
+
         server.set_pre_routing_handler([&tokens](const httplib::Request& req, httplib::Response& res) {
+            startRequestLog();
             requestIDMiddleware(req, res);
-            return authMiddleware(req, res, tokens);
+            auto result = authMiddleware(req, res, tokens);
+            
+            if (result == httplib::Server::HandlerResponse::Handled)
+                return result;
+                
+            return methodMiddleware(req, res);
+        });
+        server.set_logger([&config](const httplib::Request& req, const httplib::Response& res) {
+            logRequest(req, res, config.logLevel);
         });
 
         server.set_error_handler(errorHandler);
@@ -58,7 +67,9 @@ int main() {
             failTask(req, res, pool);
         });
 
-        if (!server.listen("0.0.0.0", 8081)) {
+        cout << "Запуск HTTP-сервера: " << config.listenAddress << ":" << config.listenPort << endl;
+
+        if (!server.listen(config.listenAddress, config.listenPort)) {
             cerr << "Не удалось запустить HTTP-сервер\n";
             return 1;
         }
