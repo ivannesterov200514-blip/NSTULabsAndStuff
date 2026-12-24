@@ -33,6 +33,7 @@ private:
 // конфиг и доступные соединения
     PoolConfig config;
     vector<IdleConnection> available;
+    vector<int> busyConnections;
     size_t totalConnections = 0;
     size_t waitingRequests = 0;
     mutex mtx;
@@ -44,12 +45,13 @@ private:
     void checkIdleConnections();
     void checkConnectionsHealth();
     void restoreConnections();
+    void removeBusyConnection(int fd);
 
 public:
     ConnectionPool(const PoolConfig& config);
     BackendResult acquire(int& fd);
     void release(int fd, bool healthy);
-    void shutdown();
+    void shutdown(int timeout = 5);
     size_t readyCount();
     bool isReady();
     BackendResult execute(const Frame& request, Frame& response);

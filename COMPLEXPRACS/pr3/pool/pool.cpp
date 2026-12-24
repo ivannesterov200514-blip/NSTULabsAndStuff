@@ -2,11 +2,13 @@
 #include <unistd.h>
 #include <stdexcept>
 #include "../logs/logg.h"
+#include <sys/socket.h>
 
 ConnectionPool::ConnectionPool(const PoolConfig& config) : config(config) {
     if (config.minConnections == 0 || config.minConnections > config.maxConnections)
         throw invalid_argument("Некорректный размер пула");
     available.reserve(config.maxConnections);
+    busyConnections.reserve(config.maxConnections);
 
     if (config.healthInterval <= 0 || config.idleTimeout <= 0)
         throw invalid_argument("Некорректные интервалы пула");
@@ -75,6 +77,8 @@ void ConnectionPool::checkConnectionsHealth() {
 
         IdleConnection connection = available[index];
         available.erase(available.begin() + index);
+        busyConnections.push_back(connection.fd);
+
         lock.unlock();
         BackendResult result;
 
@@ -85,6 +89,7 @@ void ConnectionPool::checkConnectionsHealth() {
         }
 
         lock.lock();
+        removeBusyConnection(connection.fd);
 
         if (result == BackendResult::Ok && !stopping) {
             connection.lastChecked = chrono::steady_clock::now();
@@ -128,6 +133,15 @@ void ConnectionPool::restoreConnections() {
     }
 }
 
+void ConnectionPool::removeBusyConnection(int fd) {
+    for (size_t i = 0; i < busyConnections.size(); i++) {
+        if (busyConnections[i] == fd) {
+            busyConnections.erase(busyConnections.begin() + i);
+            return;
+        }
+    }
+}
+
 BackendResult ConnectionPool::acquire(int& fd) {
     fd = -1;
     unique_lock<mutex> lock(mtx);
@@ -152,7 +166,7 @@ BackendResult ConnectionPool::acquire(int& fd) {
     if (!available.empty()) {
         fd = available.back().fd;
         available.pop_back();
-
+        busyConnections.push_back(fd);
         return BackendResult::Ok;
     }
 
@@ -182,12 +196,14 @@ BackendResult ConnectionPool::acquire(int& fd) {
 
         return result;
     }
+    busyConnections.push_back(fd);
     return BackendResult::Ok;
 }
 
 void ConnectionPool::release(int fd, bool healthy) {
     if (fd == -1) return;
     lock_guard<mutex> lock(mtx);
+    removeBusyConnection(fd);
 
     if (!healthy || stopping) {
         close(fd);
@@ -199,7 +215,7 @@ void ConnectionPool::release(int fd, bool healthy) {
     cv.notify_all();
 }
 
-void ConnectionPool::shutdown() {
+void ConnectionPool::shutdown(int timeout) {
     unique_lock<mutex> lock(mtx);
     stopping = true;
 
@@ -209,6 +225,14 @@ void ConnectionPool::shutdown() {
     totalConnections -= available.size();
     available.clear();
     cv.notify_all();
+
+    bool finished = cv.wait_for(lock, chrono::seconds(timeout), [this]() {
+        return totalConnections == 0 && waitingRequests == 0;
+    });
+
+    if (!finished) {
+        for (int fd : busyConnections) ::shutdown(fd, SHUT_RDWR);
+    }
 
     lock.unlock();
 
@@ -231,24 +255,30 @@ bool ConnectionPool::isReady() {
     int fd = -1;
     {
         lock_guard<mutex> lock(mtx);
-        if (stopping || available.empty()) return false;
+
+        if (stopping || available.empty()) {
+            recordBackendLog(BackendResult::Unavailable, -1, 0);
+            return false;
+        }
         fd = available.back().fd;
         available.pop_back();
+        busyConnections.push_back(fd);
     }
 
-    bool healthy = false;
+    BackendResult result = BackendResult::Unavailable;
 
     try {
         if (setBackendTimeout(fd, 1000)) {
-            healthy = backendPing(fd, 1) == BackendResult::Ok;
-            if (healthy)
-                healthy = setBackendTimeout(fd, config.responseTimeout * 1000);
+            result = backendPing(fd, 1);
+            if (result == BackendResult::Ok && !setBackendTimeout(fd, config.responseTimeout * 1000))
+                result = BackendResult::Unavailable;
         }
     } catch (...) {
-        healthy = false;
+        result = BackendResult::Unavailable;
     }
-    release(fd, healthy);
-    return healthy;
+    release(fd, result == BackendResult::Ok);
+    recordBackendLog(result, fd, 0);
+    return result == BackendResult::Ok;
 }
 
 BackendResult ConnectionPool::execute(const Frame& request, Frame& response) {

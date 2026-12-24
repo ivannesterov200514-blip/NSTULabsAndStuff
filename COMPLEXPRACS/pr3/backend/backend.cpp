@@ -175,6 +175,69 @@ static BackendResult recvFrame(int client_sc, Frame& frame) {
     }
 }
 
+static bool isValidWireTask(const WireTask& task) {
+    return !task.id.empty() && !task.type.empty() && task.priority <= 100 && task.status >= 1 && task.status <= 5;
+}
+
+static bool isValidResponsePayload(const Frame& response) {
+    size_t pos = 0;
+    try {
+        switch (static_cast<Command>(response.header.command)) {
+            case Command::Hello:
+                if (readU8(response.payload, pos) != 1)
+                    return false;
+                break;
+
+            case Command::Auth:
+            case Command::Ping:
+            case Command::Quit:
+                break;
+
+            case Command::Create:
+                if (readShortString(response.payload, pos).empty())
+                    return false;
+                break;
+
+            case Command::Get:
+            case Command::StartNext:
+            case Command::Complete:
+            case Command::Fail:
+            case Command::Cancel:
+                if (!isValidWireTask(readTask(response.payload, pos)))
+                    return false;
+                break;
+
+            case Command::List: {
+                uint32_t count = readU32(response.payload, pos);
+
+                for (uint32_t i = 0; i < count; i++) {
+                    if (!isValidWireTask(readTask(response.payload, pos)))
+                        return false;
+                }
+                break;
+            }
+
+            case Command::Stats:
+                for (int i = 0; i < 6; i++)
+                    readU64(response.payload, pos);
+
+                if (readBool(response.payload, pos)) {
+                    if (readU8(response.payload, pos) > 100)
+                        return false;
+                }
+                break;
+
+            default:
+                return false;
+        }
+    } catch (const bad_alloc&) {
+        throw;
+    } catch (const exception&) {
+        return false;
+    }
+    return pos == response.payload.size();
+}
+
 BackendResult sendRequest(int client_sc, const Frame& request, Frame& response) {
     BackendResult result = sendFrame(client_sc, request);
 
@@ -203,6 +266,9 @@ BackendResult sendRequest(int client_sc, const Frame& request, Frame& response) 
             return BackendResult::ProtocolError;
         }
     }
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Response) && !isValidResponsePayload(response))
+        return BackendResult::ProtocolError;
+        
     return BackendResult::Ok;
 }
 

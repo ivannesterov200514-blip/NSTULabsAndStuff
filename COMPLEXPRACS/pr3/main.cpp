@@ -5,8 +5,44 @@
 #include <exception>
 #include "logs/logg.h"
 
+#include <signal.h>
+#include <pthread.h>
+#include <atomic>
+#include <thread>
+#include <chrono>
+#include <stdexcept>
+
+void waitForShutdown(httplib::Server& server, ConnectionPool& pool, int timeout, const sigset_t& signals, atomic<bool>& finished) {
+    while (!finished.load()) {
+        timespec wait{};
+        wait.tv_nsec = 100000000;
+        int sig = sigtimedwait(&signals, nullptr, &wait);
+
+        if (sig == SIGINT || sig == SIGTERM) {
+            while (!server.is_running() && !finished.load())
+                this_thread::sleep_for(chrono::milliseconds(10));
+
+            if (finished.load())
+                return;
+
+            cout << "Завершение работы сервера.." << endl;
+            server.stop();
+            pool.shutdown(timeout);
+            return;
+        }
+    }
+}
+
 int main(int argc, char* argv[]) {
     try {
+        sigset_t signals;
+        sigemptyset(&signals);
+        sigaddset(&signals, SIGINT);
+        sigaddset(&signals, SIGTERM);
+
+        if (pthread_sigmask(SIG_BLOCK, &signals, nullptr) != 0)
+            throw runtime_error("Не удалось настроить обработку сигналов");
+
         AppConfig config = loadConfig(argc, argv);
         unordered_set<string> tokens = loadTokens(config.tokenFile);
         ConnectionPool pool(config.pool);
@@ -27,7 +63,7 @@ int main(int argc, char* argv[]) {
             startRequestLog();
             requestIDMiddleware(req, res);
             auto result = authMiddleware(req, res, tokens);
-            
+
             if (result == httplib::Server::HandlerResponse::Handled)
                 return result;
                 
@@ -69,10 +105,29 @@ int main(int argc, char* argv[]) {
 
         cout << "Запуск HTTP-сервера: " << config.listenAddress << ":" << config.listenPort << endl;
 
-        if (!server.listen(config.listenAddress, config.listenPort)) {
-            cerr << "Не удалось запустить HTTP-сервер\n";
+        atomic<bool> finished = false;
+
+        thread signalThread([&]() {
+            waitForShutdown(server, pool, config.shutdownTimeout, signals, finished);
+        });
+
+        bool result;
+
+        try {
+            result = server.listen(config.listenAddress, config.listenPort);
+        } catch (...) {
+            finished = true;
+            signalThread.join();
+            throw;
+        }
+        finished = true;
+        signalThread.join();
+
+        if (!result) {
+            cerr << "Не удалось запустить HTTP-сервер" << endl;
             return 1;
         }
+        cout << "HTTP-сервер остановлен" << endl;
 
     } catch (const exception& e) {
         cerr << e.what() << '\n';
