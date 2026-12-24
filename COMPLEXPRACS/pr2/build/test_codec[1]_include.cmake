@@ -1,0 +1,5 @@
+if(EXISTS "/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/test_codec[1]_tests.cmake")
+  include("/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/test_codec[1]_tests.cmake")
+else()
+  add_test(test_codec_NOT_BUILT test_codec_NOT_BUILT)
+endif()

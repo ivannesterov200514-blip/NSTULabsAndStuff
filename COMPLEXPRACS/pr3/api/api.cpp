@@ -113,3 +113,16 @@ void healthLive(const httplib::Request&, httplib::Response& res) {
     string body = data.dump();
     res.set_content(body, "application/json; charset=utf-8");
 }
+
+void healthReady(const httplib::Request&, httplib::Response& res, ConnectionPool& pool) {
+    json data;
+
+    if (pool.isReady()) {
+        data["status"] = "ready";
+        res.status = 200;
+    } else {
+        data["status"] = "not_ready";
+        res.status = 503;
+    }
+    res.set_content(data.dump(), "application/json; charset=utf-8");
+}

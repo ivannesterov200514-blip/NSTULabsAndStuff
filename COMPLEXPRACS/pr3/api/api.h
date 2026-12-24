@@ -2,6 +2,7 @@
 
 #include <httplib.h>
 #include <string>
+#include "../pool/pool.h"
 
 using namespace std;
 
@@ -12,3 +13,4 @@ httplib::Server::HandlerResponse requestIDMiddleware(const httplib::Request& req
 void sendError(httplib::Response& res, int status, const string& code, const string& message);
 void errorHandler(const httplib::Request&, httplib::Response& res);
 void healthLive(const httplib::Request&, httplib::Response& res);
+void healthReady(const httplib::Request& req, httplib::Response& res, ConnectionPool& pool);

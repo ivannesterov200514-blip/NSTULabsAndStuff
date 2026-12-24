@@ -1,0 +1,5 @@
+if(EXISTS "/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/test_server_integration[1]_tests.cmake")
+  include("/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/test_server_integration[1]_tests.cmake")
+else()
+  add_test(test_server_integration_NOT_BUILT test_server_integration_NOT_BUILT)
+endif()

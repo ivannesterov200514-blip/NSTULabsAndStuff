@@ -1,0 +1,418 @@
+{
+  "tests": 80,
+  "name": "AllTests",
+  "testsuites": [
+    {
+      "name": "CodecTest",
+      "tests": 52,
+      "testsuite": [
+        {
+          "name": "EncodeHeader",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 11
+        },
+        {
+          "name": "DecodeHeader",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 26
+        },
+        {
+          "name": "InvalidMagic",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 45
+        },
+        {
+          "name": "ShortHeader",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 55
+        },
+        {
+          "name": "WriteU16",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 62
+        },
+        {
+          "name": "WriteU32",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 70
+        },
+        {
+          "name": "WriteU64",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 78
+        },
+        {
+          "name": "ReadU16",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 86
+        },
+        {
+          "name": "ReadU32",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 96
+        },
+        {
+          "name": "ReadU64",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 108
+        },
+        {
+          "name": "ReadShortBuffer",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 121
+        },
+        {
+          "name": "ReadInvalidPosition",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 132
+        },
+        {
+          "name": "EncodeFrame",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 142
+        },
+        {
+          "name": "DecodeFrame",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 162
+        },
+        {
+          "name": "EmptyPayload",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 186
+        },
+        {
+          "name": "InvalidPayloadLength",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 203
+        },
+        {
+          "name": "ExtraPayloadByte",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 217
+        },
+        {
+          "name": "WriteBool",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 231
+        },
+        {
+          "name": "ReadBool",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 240
+        },
+        {
+          "name": "InvalidBool",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 249
+        },
+        {
+          "name": "ReadBoolShortBuffer",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 256
+        },
+        {
+          "name": "WriteShortString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 263
+        },
+        {
+          "name": "ReadShortString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 271
+        },
+        {
+          "name": "EmptyShortString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 280
+        },
+        {
+          "name": "Utf8ShortString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 290
+        },
+        {
+          "name": "ShortStringNotEnoughBytes",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 304
+        },
+        {
+          "name": "InvalidVersion",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 311
+        },
+        {
+          "name": "InvalidMessageType",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 322
+        },
+        {
+          "name": "WriteU8",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 334
+        },
+        {
+          "name": "ReadU8",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 345
+        },
+        {
+          "name": "ReadU8ShortBuffer",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 354
+        },
+        {
+          "name": "U16Boundary",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 362
+        },
+        {
+          "name": "U32Boundary",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 382
+        },
+        {
+          "name": "U64Boundary",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 402
+        },
+        {
+          "name": "ShortStringMaximumLength",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 424
+        },
+        {
+          "name": "ShortStringTooLong",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 439
+        },
+        {
+          "name": "ShortStringIncompleteLength",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 447
+        },
+        {
+          "name": "FrameRoundTrip",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 454
+        },
+        {
+          "name": "WriteLongString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 477
+        },
+        {
+          "name": "ReadLongString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 485
+        },
+        {
+          "name": "EmptyLongString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 496
+        },
+        {
+          "name": "Utf8LongString",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 509
+        },
+        {
+          "name": "LongStringNotEnoughBytes",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 528
+        },
+        {
+          "name": "LongStringIncompleteLength",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 535
+        },
+        {
+          "name": "WriteTask",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 542
+        },
+        {
+          "name": "ReadTask",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 560
+        },
+        {
+          "name": "TaskRoundTrip",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 585
+        },
+        {
+          "name": "InvalidTaskPriority",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 605
+        },
+        {
+          "name": "InvalidTaskStatus",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 613
+        },
+        {
+          "name": "TaskNotEnoughBytes",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 621
+        },
+        {
+          "name": "InvalidTaskPriorityRead",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 631
+        },
+        {
+          "name": "InvalidTaskStatusRead",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 640
+        }
+      ]
+    },
+    {
+      "name": "CommandsTest",
+      "tests": 28,
+      "testsuite": [
+        {
+          "name": "HelloRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 649
+        },
+        {
+          "name": "HelloResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 665
+        },
+        {
+          "name": "PingRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 681
+        },
+        {
+          "name": "PingResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 696
+        },
+        {
+          "name": "QuitRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 711
+        },
+        {
+          "name": "QuitResponset",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 726
+        },
+        {
+          "name": "AuthRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 741
+        },
+        {
+          "name": "AuthResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 757
+        },
+        {
+          "name": "CreateRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 772
+        },
+        {
+          "name": "CreateResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 790
+        },
+        {
+          "name": "GetRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 806
+        },
+        {
+          "name": "GetResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 823
+        },
+        {
+          "name": "ListResponseEmpty",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 847
+        },
+        {
+          "name": "ListRequestNoFilter",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 864
+        },
+        {
+          "name": "ListRequestWithFilter",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 880
+        },
+        {
+          "name": "ListResponseTwoTasks",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 897
+        },
+        {
+          "name": "StartNextRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 936
+        },
+        {
+          "name": "StartNextResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 951
+        },
+        {
+          "name": "CompleteRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 976
+        },
+        {
+          "name": "CompleteResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 993
+        },
+        {
+          "name": "FailRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1020
+        },
+        {
+          "name": "FailResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1037
+        },
+        {
+          "name": "CancelRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1063
+        },
+        {
+          "name": "CancelResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1079
+        },
+        {
+          "name": "StatsRequest",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1104
+        },
+        {
+          "name": "StatsResponseWithoutPriority",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1119
+        },
+        {
+          "name": "StatsResponseWithPriority",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1144
+        },
+        {
+          "name": "ErrorResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/tests_codec.cpp",
+          "line": 1170
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+/usr/bin/c++ -Wl,--dependency-file=CMakeFiles/client_app.dir/link.d CMakeFiles/client_app.dir/client/client.cpp.o CMakeFiles/client_app.dir/client/client_network.cpp.o CMakeFiles/client_app.dir/client/client_commands.cpp.o -o client_app  libcodec_lib.a

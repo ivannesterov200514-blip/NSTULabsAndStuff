@@ -12,6 +12,7 @@
 #include <vector>
 #include <new>
 #include "protocol.h"
+#include "commands.h"
 
 const size_t HEADER_SIZE = 20;
 const size_t MAX_PAYLOAD_SIZE = 1024 * 1024;
@@ -155,7 +156,7 @@ static BackendResult recvFrame(int client_sc, Frame& frame) {
     try {
         FrameHeader header = decodeHeader(bytes);
 
-        if (header.version != 1 || header.payload_length > MAX_PAYLOAD_SIZE)
+        if (header.payload_length > MAX_PAYLOAD_SIZE)
             return BackendResult::ProtocolError;
 
         bytes.resize(HEADER_SIZE + header.payload_length);
@@ -203,4 +204,82 @@ BackendResult sendRequest(int client_sc, const Frame& request, Frame& response) 
         }
     }
     return BackendResult::Ok;
+}
+
+BackendResult backendHello(int client_sc, uint64_t requestID) {
+    Frame request = makeHelloRequest(requestID);
+    Frame response;
+    BackendResult result = sendRequest(client_sc, request, response);
+
+    if (result != BackendResult::Ok) return result;
+    if (response.header.message_type != static_cast<uint8_t>(MessageType::Response))
+        return BackendResult::ProtocolError;
+
+    if (response.payload.size() != 1 || response.payload[0] != 1)
+        return BackendResult::ProtocolError;
+
+    return BackendResult::Ok;
+}
+
+BackendResult backendAuth(int client_sc, uint64_t requestID, const string& token) {
+    Frame request = makeAuthRequest(requestID, token);
+    Frame response;
+    BackendResult result = sendRequest(client_sc, request, response);
+
+    if (result != BackendResult::Ok) return result;
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error))
+        return BackendResult::Unavailable;
+
+    if (!response.payload.empty())
+        return BackendResult::ProtocolError;
+
+    return BackendResult::Ok;
+}
+
+BackendResult backendPing(int client_sc, uint64_t requestID) {
+    Frame request = makePingRequest(requestID);
+    Frame response;
+    BackendResult result = sendRequest(client_sc, request, response);
+
+    if (result != BackendResult::Ok) return result;
+    if (response.header.message_type == static_cast<uint8_t>(MessageType::Error))
+        return BackendResult::Unavailable;
+
+    if (!response.payload.empty())
+        return BackendResult::ProtocolError;
+
+    return BackendResult::Ok;
+}
+
+BackendResult openReadyConnection(const string& serverAddress, int connectTimeout, int responseTimeout, const string& token, int& client_sc) {
+    client_sc = -1;
+    int fd = openBackendConnection(serverAddress, connectTimeout, responseTimeout);
+    if (fd == -1) return BackendResult::Unavailable;
+
+    try {
+        BackendResult result = backendHello(fd, 1);
+        if (result == BackendResult::Ok && !token.empty())
+            result = backendAuth(fd, 2, token);
+
+        if (result == BackendResult::Ok)
+            result = backendPing(fd, 3);
+
+        if (result != BackendResult::Ok) {
+            close(fd);
+            return result;
+        }
+        client_sc = fd;
+
+        return BackendResult::Ok;
+    } catch (...) {
+        close(fd);
+        throw;
+    }
+}
+
+bool setBackendTimeout(int fd, int milliseconds) {
+    timeval timeout{};
+    timeout.tv_sec = milliseconds / 1000;
+    timeout.tv_usec = (milliseconds % 1000) * 1000;
+    return setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) == 0 && setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout)) == 0;
 }

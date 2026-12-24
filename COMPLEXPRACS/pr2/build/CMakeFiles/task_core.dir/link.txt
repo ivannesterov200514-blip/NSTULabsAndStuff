@@ -1,0 +1,2 @@
+/usr/bin/ar qc libtask_core.a CMakeFiles/task_core.dir/core/src/dinarray.cpp.o CMakeFiles/task_core.dir/core/src/table.cpp.o CMakeFiles/task_core.dir/core/src/heap.cpp.o CMakeFiles/task_core.dir/core/src/taskmanager.cpp.o
+/usr/bin/ranlib libtask_core.a

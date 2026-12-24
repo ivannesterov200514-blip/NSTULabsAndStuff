@@ -1,0 +1,5 @@
+if(EXISTS "/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/test_protocol_vectors[1]_tests.cmake")
+  include("/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/test_protocol_vectors[1]_tests.cmake")
+else()
+  add_test(test_protocol_vectors_NOT_BUILT test_protocol_vectors_NOT_BUILT)
+endif()

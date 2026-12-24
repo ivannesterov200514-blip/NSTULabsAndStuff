@@ -30,6 +30,7 @@ add_executable(web_api
     api/api.cpp
     auth/auth.cpp
     backend/backend.cpp
+    pool/pool.cpp
     ../pr2/codec/codec.cpp
     ../pr2/codec/commands.cpp
 )

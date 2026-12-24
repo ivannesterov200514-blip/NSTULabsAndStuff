@@ -1,0 +1,10 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/cmake_install.cmake",
+		"/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/_deps/googletest-build/cmake_install.cmake",
+		"/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/_deps/googletest-build/googlemock/cmake_install.cmake",
+		"/home/nesterov/Desktop/novaya/NSTULabsAndStuff/COMPLEXPRACS/pr2/build/_deps/googletest-build/googletest/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

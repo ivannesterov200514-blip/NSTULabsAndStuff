@@ -1,0 +1,93 @@
+{
+  "tests": 15,
+  "name": "AllTests",
+  "testsuites": [
+    {
+      "name": "ServerIntegration",
+      "tests": 12,
+      "testsuite": [
+        {
+          "name": "OpenModeCommandsAndRestart",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 350
+        },
+        {
+          "name": "ProtectedModeAndThreeFailedTokens",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 374
+        },
+        {
+          "name": "StateTransitionsSurviveRestart",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 396
+        },
+        {
+          "name": "PersistAfterForcedStop",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 430
+        },
+        {
+          "name": "FragmentedAndPipelinedFrames",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 443
+        },
+        {
+          "name": "ConcurrentStartNextIssuesTaskOnlyOnce",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 465
+        },
+        {
+          "name": "MultipleClientsCreateUniqueTasks",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 492
+        },
+        {
+          "name": "PayloadLimitAndErrorResponse",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 511
+        },
+        {
+          "name": "IdleTimeoutAndDisconnectedClient",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 519
+        },
+        {
+          "name": "GracefulShutdownSavesAndDisconnects",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 532
+        },
+        {
+          "name": "BrokenStateFileIsRejected",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 546
+        },
+        {
+          "name": "InvalidServerArgumentsAreRejected",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 556
+        }
+      ]
+    },
+    {
+      "name": "ClientIntegration",
+      "tests": 3,
+      "testsuite": [
+        {
+          "name": "OneShotCommands",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 564
+        },
+        {
+          "name": "ShellRunsSeveralCommands",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 579
+        },
+        {
+          "name": "AutomaticAuthenticationWithTokenFile",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_server_integration.cpp",
+          "line": 590
+        }
+      ]
+    }
+  ]
+}

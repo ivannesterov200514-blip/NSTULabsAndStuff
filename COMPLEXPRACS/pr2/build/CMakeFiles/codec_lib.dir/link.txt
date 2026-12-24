@@ -1,0 +1,2 @@
+/usr/bin/ar qc libcodec_lib.a CMakeFiles/codec_lib.dir/codec/codec.cpp.o CMakeFiles/codec_lib.dir/codec/commands.cpp.o
+/usr/bin/ranlib libcodec_lib.a

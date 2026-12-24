@@ -1,0 +1,52 @@
+{
+  "tests": 8,
+  "name": "AllTests",
+  "testsuites": [
+    {
+      "name": "ProtocolVectors",
+      "tests": 8,
+      "testsuite": [
+        {
+          "name": "HelloAndAuthentication",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 22
+        },
+        {
+          "name": "ControlCommands",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 28
+        },
+        {
+          "name": "CreateAndGetRequests",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 34
+        },
+        {
+          "name": "ListAndStartNextRequests",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 39
+        },
+        {
+          "name": "CompletionFailureAndCancellation",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 45
+        },
+        {
+          "name": "ExactTaskBytes",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 51
+        },
+        {
+          "name": "ErrorResponseExactBytes",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 67
+        },
+        {
+          "name": "Utf8AndUnsignedBoundaries",
+          "file": "\/home\/nesterov\/Desktop\/novaya\/NSTULabsAndStuff\/COMPLEXPRACS\/pr2\/tests\/test_protocol_vectors.cpp",
+          "line": 71
+        }
+      ]
+    }
+  ]
+}
