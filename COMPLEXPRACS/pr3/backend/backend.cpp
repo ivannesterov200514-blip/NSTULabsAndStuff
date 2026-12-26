@@ -478,6 +478,9 @@ BackendResult openReadyConnection(const string& serverAddress, int connectTimeou
         if (result == BackendResult::Ok && !token.empty())
             result = executeHandshake(fd, makeAuthRequest(2, token), readMs, writeMs, deadline, cancelled);
 
+        if (result == BackendResult::Ok && token.empty())
+            result = executeHandshake(fd, makeStatsRequest(2), readMs, writeMs, deadline, cancelled);
+
         if (result == BackendResult::Ok)
             result = backendPing(fd, 3, readMs, writeMs, deadline, cancelled);
 

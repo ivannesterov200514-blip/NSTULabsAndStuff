@@ -1,0 +1,1265 @@
+openapi: 3.1.0
+info:
+  title: TaskManager Web API
+  version: 1.0.0
+  description: 'HTTP API третьей практики поверх TCP TSK1. JSON передаётся в UTF-8. Content-Type ответа:
+    application/json; charset=utf-8. Завершающий слеш не нормализуется, неизвестные маршруты возвращают
+    404 route_not_found. Для защищённых маршрутов авторизация выполняется прежде обработки метода. Неизвестный
+    метод известного маршрута возвращает 405 с Allow.'
+servers:
+- url: http://127.0.0.1:8081
+  description: Локальный HTTP-сервер (порт настраивается).
+security:
+- bearerAuth: []
+tags:
+- name: Задания
+- name: Статистика
+- name: Health
+paths:
+  /api/v1/tasks:
+    get:
+      tags:
+      - Задания
+      operationId: listTasks
+      summary: Получить страницу заданий
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      - $ref: '#/components/parameters/Status'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      description: LIST получает весь отфильтрованный список, затем применяется offset/limit. Повторные
+        и неизвестные параметры, дроби и отрицательные числа отклоняются.
+      responses:
+        '200':
+          description: Страница списка.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskPage'
+              example:
+                items:
+                - id: '1'
+                  type: email
+                  payload: Отправить письмо
+                  priority: 50
+                  status: queued
+                  created_at: '2026-01-01T10:00:00.000Z'
+                  updated_at: '2026-01-01T10:00:00.000Z'
+                  error: null
+                pagination:
+                  limit: 50
+                  offset: 0
+                  total: 1
+                  has_more: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+    head:
+      tags:
+      - Задания
+      operationId: listTasksHead
+      summary: Получить страницу заданий (без тела)
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      - $ref: '#/components/parameters/Status'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      description: Эквивалент GET, но ответ без тела (включая ошибки).
+      responses:
+        '200':
+          description: Страница списка.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '401':
+          description: Отсутствует или не принят Bearer-токен.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            WWW-Authenticate:
+              $ref: '#/components/headers/Authenticate'
+        '405':
+          description: Метод не поддерживается для известного маршрута.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Allow:
+              $ref: '#/components/headers/Allow'
+        '413':
+          description: Размер тела HTTP-запроса или бинарных данных превышает лимит.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '422':
+          description: Ошибка входных данных.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '500':
+          description: Внутренняя ошибка.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '502':
+          description: Некорректный ответ TCP-сервера.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '503':
+          description: TCP-сервер недоступен либо исчерпан пул соединений.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '504':
+          description: Истёк срок операции TCP.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+    post:
+      tags:
+      - Задания
+      operationId: createTask
+      summary: Создать задание
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+            example:
+              type: email
+              payload: Отправить письмо
+              priority: 50
+      responses:
+        '201':
+          description: Задание создано.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskCreated'
+              example:
+                id: '1'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/MediaType'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /api/v1/tasks/{id}:
+    parameters:
+    - $ref: '#/components/parameters/TaskId'
+    get:
+      tags:
+      - Задания
+      operationId: getTask
+      summary: Получить задание по ID
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          description: Задание.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '1'
+                type: email
+                payload: Отправить письмо
+                priority: 50
+                status: queued
+                created_at: '2026-01-01T10:00:00.000Z'
+                updated_at: '2026-01-01T10:00:00.000Z'
+                error: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+    head:
+      tags:
+      - Задания
+      operationId: getTaskHead
+      summary: Получить задание по ID (без тела)
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          description: Задание.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '401':
+          description: Отсутствует или не принят Bearer-токен.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            WWW-Authenticate:
+              $ref: '#/components/headers/Authenticate'
+        '404':
+          description: Указанная задача не существует.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '405':
+          description: Метод не поддерживается для известного маршрута.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Allow:
+              $ref: '#/components/headers/Allow'
+        '422':
+          description: Ошибка входных данных.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '500':
+          description: Внутренняя ошибка.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '502':
+          description: Некорректный ответ TCP-сервера.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '503':
+          description: TCP-сервер недоступен либо исчерпан пул соединений.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '504':
+          description: Истёк срок операции TCP.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+      description: Эквивалент GET, но ответ без тела (включая ошибки).
+  /api/v1/tasks/claim:
+    post:
+      tags:
+      - Задания
+      operationId: claimTask
+      summary: Взять следующее задание
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      description: Тело запроса должно отсутствовать. Изменяющая команда не повторяется после неоднозначного
+        сбоя.
+      responses:
+        '200':
+          description: Задание переведено в running.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '1'
+                type: email
+                payload: Отправить письмо
+                priority: 50
+                status: running
+                created_at: '2026-01-01T10:00:00.000Z'
+                updated_at: '2026-01-01T10:00:00.000Z'
+                error: null
+        '204':
+          description: Очередь пуста; тело отсутствует.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /api/v1/tasks/{id}/complete:
+    parameters:
+    - $ref: '#/components/parameters/TaskId'
+    post:
+      tags:
+      - Задания
+      operationId: completeTask
+      summary: Успешно завершить задание
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      description: Тело запроса должно отсутствовать.
+      responses:
+        '200':
+          description: Изменённое задание.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '1'
+                type: email
+                payload: Отправить письмо
+                priority: 50
+                status: completed
+                created_at: '2026-01-01T10:00:00.000Z'
+                updated_at: '2026-01-01T10:00:00.000Z'
+                error: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /api/v1/tasks/{id}/fail:
+    parameters:
+    - $ref: '#/components/parameters/TaskId'
+    post:
+      tags:
+      - Задания
+      operationId: failTask
+      summary: Завершить задание с ошибкой
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      description: Разрешено только поле error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskFail'
+            example:
+              error: Ошибка выполнения
+      responses:
+        '200':
+          description: Изменённое задание.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '1'
+                type: email
+                payload: Отправить письмо
+                priority: 50
+                status: failed
+                created_at: '2026-01-01T10:00:00.000Z'
+                updated_at: '2026-01-01T10:00:00.000Z'
+                error: Ошибка выполнения
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/MediaType'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /api/v1/tasks/{id}/cancel:
+    parameters:
+    - $ref: '#/components/parameters/TaskId'
+    post:
+      tags:
+      - Задания
+      operationId: cancelTask
+      summary: Отменить задание
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      description: Тело запроса должно отсутствовать.
+      responses:
+        '200':
+          description: Изменённое задание.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '1'
+                type: email
+                payload: Отправить письмо
+                priority: 50
+                status: cancelled
+                created_at: '2026-01-01T10:00:00.000Z'
+                updated_at: '2026-01-01T10:00:00.000Z'
+                error: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /api/v1/stats:
+    get:
+      tags:
+      - Статистика
+      operationId: getStats
+      summary: Получить статистику
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          description: Статистика.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+              example:
+                total: 1
+                queued: 1
+                running: 0
+                completed: 0
+                failed: 0
+                cancelled: 0
+                max_priority: 50
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          $ref: '#/components/responses/Protocol'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+    head:
+      tags:
+      - Статистика
+      operationId: getStatsHead
+      summary: Получить статистику (без тела)
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          description: Статистика.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '401':
+          description: Отсутствует или не принят Bearer-токен.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            WWW-Authenticate:
+              $ref: '#/components/headers/Authenticate'
+        '405':
+          description: Метод не поддерживается для известного маршрута.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Allow:
+              $ref: '#/components/headers/Allow'
+        '500':
+          description: Внутренняя ошибка.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '502':
+          description: Некорректный ответ TCP-сервера.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '503':
+          description: TCP-сервер недоступен либо исчерпан пул соединений.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+        '504':
+          description: Истёк срок операции TCP.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+      description: Эквивалент GET, но ответ без тела (включая ошибки).
+  /health/live:
+    get:
+      tags:
+      - Health
+      operationId: healthLive
+      summary: Проверить HTTP-процесс
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      security: []
+      responses:
+        '200':
+          description: Процесс работает.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Live'
+              example:
+                status: ok
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+    head:
+      tags:
+      - Health
+      operationId: healthLiveHead
+      summary: Проверить HTTP-процесс (без тела)
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      security: []
+      responses:
+        '200':
+          description: Процесс работает.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '405':
+          description: Метод не поддерживается для известного маршрута.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Allow:
+              $ref: '#/components/headers/Allow'
+        '500':
+          description: Внутренняя ошибка.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+      description: Эквивалент GET, но ответ без тела (включая ошибки).
+  /health/ready:
+    get:
+      tags:
+      - Health
+      operationId: healthReady
+      summary: Проверить готовность TCP-зависимости
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      security: []
+      responses:
+        '200':
+          description: Есть готовое соединение и успешный PING.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+              example:
+                status: ready
+        '503':
+          description: Нет готового соединения или проверка не прошла.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotReady'
+              example:
+                status: not_ready
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+    head:
+      tags:
+      - Health
+      operationId: healthReadyHead
+      summary: Проверить готовность TCP-зависимости (без тела)
+      parameters:
+      - $ref: '#/components/parameters/RequestID'
+      security: []
+      responses:
+        '200':
+          description: Есть готовое соединение и успешный PING.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '503':
+          description: Нет готового соединения или проверка не прошла.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '405':
+          description: Метод не поддерживается для известного маршрута.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Allow:
+              $ref: '#/components/headers/Allow'
+        '500':
+          description: Внутренняя ошибка.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+      description: Эквивалент GET, но ответ без тела (включая ошибки).
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Токен из файла HTTP-клиентских токенов. Не является служебным TCP-токеном.
+  parameters:
+    RequestID:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Некорректный идентификатор заменяется новым.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_-]{1,64}$
+      example: demo-1
+    TaskId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/TaskId'
+    Status:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/TaskStatus'
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 18446744073709551615
+        default: 0
+  headers:
+    RequestID:
+      description: Корректный входной X-Request-ID или новый идентификатор.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_-]{1,64}$
+      required: true
+    Authenticate:
+      description: Схема авторизации.
+      schema:
+        type: string
+        enum:
+        - Bearer
+      required: true
+    Allow:
+      description: Поддерживаемые HTTP-методы.
+      schema:
+        type: string
+        example: GET, HEAD
+      required: true
+    RetryAfter:
+      description: Только при backend_pool_exhausted; задержка в секундах.
+      schema:
+        type: string
+        enum:
+        - '1'
+    Location:
+      description: URI созданной задачи.
+      schema:
+        type: string
+        pattern: ^/api/v1/tasks/[0-9]+$
+        example: /api/v1/tasks/1
+      required: true
+  responses:
+    BadRequest:
+      description: Некорректный HTTP-запрос или JSON.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: invalid_json
+              message: Некорректный JSON
+              request_id: example-123
+              details: null
+    Unauthorized:
+      description: Отсутствует или не принят Bearer-токен.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+        WWW-Authenticate:
+          $ref: '#/components/headers/Authenticate'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: unauthorized
+              message: Необходима авторизация
+              request_id: example-123
+              details: null
+    NotFound:
+      description: Указанная задача не существует.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: task_not_found
+              message: Задача не найдена
+              request_id: example-123
+              details: null
+    MethodNotAllowed:
+      description: Метод не поддерживается для известного маршрута.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+        Allow:
+          $ref: '#/components/headers/Allow'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: method_not_allowed
+              message: Метод не поддерживается
+              request_id: example-123
+              details: null
+    Conflict:
+      description: Недопустимый переход состояния.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: invalid_transition
+              message: Недопустимый переход состояния задачи
+              request_id: example-123
+              details: null
+    TooLarge:
+      description: Размер тела HTTP-запроса или бинарных данных превышает лимит.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: payload_too_large
+              message: Превышен допустимый размер данных
+              request_id: example-123
+              details: null
+    MediaType:
+      description: Ожидается application/json с UTF-8.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: unsupported_media_type
+              message: Ожидается application/json
+              request_id: example-123
+              details: null
+    Validation:
+      description: Ошибка входных данных.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: validation_failed
+              message: Некорректные данные задачи
+              request_id: example-123
+              details: null
+    Internal:
+      description: Внутренняя ошибка.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: internal_error
+              message: Внутренняя ошибка сервера
+              request_id: example-123
+              details: null
+    Protocol:
+      description: Некорректный ответ TCP-сервера.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: backend_protocol_error
+              message: Ошибка протокола TCP-сервера
+              request_id: example-123
+              details: null
+    Unavailable:
+      description: TCP-сервер недоступен либо исчерпан пул соединений.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unavailable:
+              value:
+                error:
+                  code: backend_unavailable
+                  message: TCP-сервер недоступен
+                  request_id: example-123
+                  details: null
+            poolExhausted:
+              value:
+                error:
+                  code: backend_pool_exhausted
+                  message: Нет свободных соединений
+                  request_id: example-123
+                  details: null
+    Timeout:
+      description: Истёк срок операции TCP.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: backend_timeout
+              message: Превышено время ожидания ответа TCP-сервера
+              request_id: example-123
+              details: null
+    UnknownRoute:
+      description: Неизвестный маршрут.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: route_not_found
+              message: Маршрут не найден
+              request_id: example-123
+              details: null
+  schemas:
+    TaskId:
+      type: string
+      pattern: ^[0-9]{1,20}$
+      minLength: 1
+      maxLength: 20
+      description: Десятичный ID в диапазоне uint64_t (не больше 18446744073709551615).
+      example: '1'
+    TaskStatus:
+      type: string
+      enum:
+      - queued
+      - running
+      - completed
+      - failed
+      - cancelled
+      example: queued
+    Timestamp:
+      type: string
+      format: date-time
+      pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$
+      example: '2026-01-01T10:00:00.000Z'
+    TaskCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - payload
+      - priority
+      properties:
+        type:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: email
+        payload:
+          type: string
+          maxLength: 1048576
+          description: Строка UTF-8. Лимит применяется ко всему JSON-телу в байтах; по умолчанию 1 МиБ.
+          example: Отправить письмо
+        priority:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: 'Целое JSON-число: 50 допустимо, 50.0 и true отклоняются.'
+          example: 50
+    TaskFail:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error:
+          type: string
+          minLength: 1
+          maxLength: 512
+          example: Ошибка выполнения
+    TaskCreated:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      properties:
+        id:
+          $ref: '#/components/schemas/TaskId'
+    Task:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - type
+      - payload
+      - priority
+      - status
+      - created_at
+      - updated_at
+      - error
+      properties:
+        id:
+          $ref: '#/components/schemas/TaskId'
+        type:
+          type: string
+          minLength: 1
+          maxLength: 64
+        payload:
+          type: string
+          maxLength: 1048576
+        priority:
+          type: integer
+          minimum: 0
+          maximum: 100
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+        error:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 512
+          description: Строка для failed, null для остальных состояний.
+      allOf:
+      - if:
+          properties:
+            status:
+              const: failed
+        then:
+          properties:
+            error:
+              type: string
+        else:
+          properties:
+            error:
+              type: 'null'
+    Pagination:
+      type: object
+      additionalProperties: false
+      required:
+      - limit
+      - offset
+      - total
+      - has_more
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        total:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        has_more:
+          type: boolean
+    TaskPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/Task'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+    Stats:
+      type: object
+      additionalProperties: false
+      required:
+      - total
+      - queued
+      - running
+      - completed
+      - failed
+      - cancelled
+      - max_priority
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        queued:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        running:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        completed:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        failed:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        cancelled:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+        max_priority:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100
+          description: null при пустой очереди.
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+          - code
+          - message
+          - request_id
+          - details
+          properties:
+            code:
+              type: string
+              enum:
+              - bad_request
+              - invalid_json
+              - unauthorized
+              - route_not_found
+              - task_not_found
+              - method_not_allowed
+              - invalid_transition
+              - payload_too_large
+              - unsupported_media_type
+              - validation_failed
+              - internal_error
+              - backend_protocol_error
+              - backend_unavailable
+              - backend_pool_exhausted
+              - backend_timeout
+              - http_error
+            message:
+              type: string
+              minLength: 1
+            request_id:
+              type: string
+              pattern: ^[A-Za-z0-9_-]{1,64}$
+            details:
+              type: 'null'
+              description: В текущей реализации всегда null.
+    Live:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+    Ready:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+    NotReady:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - not_ready
