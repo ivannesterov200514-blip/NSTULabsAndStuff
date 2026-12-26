@@ -8,11 +8,10 @@
 
 - Linux, компилятор C++17 (например, GCC), CMake 3.16+, Git;
 - интернет при первой настройке CMake для загрузки зависимостей;
-- для автоматических тестов Python 3.8+ и пакеты из `tests/requirements.txt`;
 - исходники второй практики должны находиться рядом: `../pr2`.
 
 Используются cpp-httplib 0.18.3, nlohmann/json 3.11.3 и стандартная библиотека C++.
-В тестах используются стандартный Python unittest, PyYAML и jsonschema.
+Все тесты написаны на C++17 с Google Test. Для чтения `openapi.yaml` используется yaml-cpp. CTest запускает четыре набора тестов.
 
 ## Сборка
 
@@ -28,24 +27,22 @@ cd ../pr3
 Для сборки Web API и тестов:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r tests/requirements.txt
-cmake -S . -B build -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
+cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build -j 4
 ```
 
 На Ubuntu при отсутствии необходимых программ:
 
 ```bash
-sudo apt install build-essential cmake git python3 python3-venv curl
+sudo apt install build-essential cmake git curl jq
 ```
 
 Для сборки только сервера можно задать `-DBUILD_TESTING=OFF` при настройке CMake.
 Если CMake уже настроен, после изменения C++ обычно достаточно
 `cmake --build build -j 4`. При замене CMakeLists.txt CMake нужно перенастроить.
 
-Результаты сборки: `pr2/build/server_app`, `pr3/build/web_api`, а при включённых тестах —
-`pr3/build/test_web_units`.
+Результаты сборки: `pr2/build/server_app`, `pr3/build/web_api`, а при включённых тестах также
+`test_web_units`, `test_web_contract` и `test_web_integration` в папке `pr3/build`.
 
 ## Запуск двух серверов
 
@@ -196,12 +193,12 @@ curl -i -H 'X-Request-ID: demo-123' "$URL/health/live"
 ID=$(curl -fsS -X POST -H "Authorization: Bearer $HTTP_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"type":"email","payload":"Письмо","priority":90}' "$URL/api/v1/tasks" \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+  | jq -er '.id')
 
 ID2=$(curl -fsS -X POST -H "Authorization: Bearer $HTTP_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"type":"backup","payload":"Копирование","priority":30}' "$URL/api/v1/tasks" \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+  | jq -er '.id')
 
 # Получение по ID и пагинация
 curl -i -H "Authorization: Bearer $HTTP_TOKEN" "$URL/api/v1/tasks/$ID"
@@ -298,12 +295,11 @@ ctest --test-dir build -R web_integration_real --output-on-failure
 ctest --test-dir build -R web_integration_faults --output-on-failure
 ```
 
-Можно запустить напрямую (используйте тот Python, в который установлены зависимости):
+Отдельный сценарий Google Test можно запустить из `pr3`:
 
 ```bash
-.venv/bin/python tests/test_contract.py
-.venv/bin/python tests/test_integration.py --web build/web_api --tcp ../pr2/build/server_app --suite real
-.venv/bin/python tests/test_integration.py --web build/web_api --suite fake
+./build/test_web_integration --gtest_filter=RealTests.MissingServiceTokenOnProtectedBackend
+./build/test_web_integration --gtest_filter=FaultTests.ReadTimeoutIncludesEntireFrame
 ```
 
 Если сервер второй практики собран не в ../pr2/build, при конфигурации
@@ -316,7 +312,7 @@ ctest --test-dir build -R web_integration_faults --output-on-failure
 | web_integration_real | Все основные маршруты, авторизация, JSON, пагинация, параллельность, смена статусов, правильный/неправильный/отсутствующий служебный токен, отказ и восстановление реального TCP-сервера |
 | web_integration_faults | Контролируемый TSK1-имитатор: предел пула, очередь и acquire timeout, HELLO/AUTH/PING, битые ответы, UTF-8, медленный ответ, отсутствие повтора CREATE, idle timeout, остановка при активном запросе |
 
-Интеграционные тесты сверяют реальные JSON-ответы со схемами OpenAPI.
+Интеграционные тесты сверяют реальные JSON-ответы и заголовки с `openapi.yaml`. Проверка схем охватывает ключевые слова, используемые моделями этого проекта.
 При падении выводятся диагностические сообщения. Для полной проверки сдачи
 необходимо, чтобы все четыре группы CTest завершились успешно.
 
