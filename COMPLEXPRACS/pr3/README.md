@@ -1,6 +1,6 @@
 # TaskManager — HTTP API (практика 3)
 
-Отдельный HTTP-сервис на C++17 для управления задачами. Web API принимает JSON,
+HTTP-сервис на C++ для управления задачами. Web API принимает JSON,
 проверяет авторизацию клиента и передаёт команды TCP-серверу второй практики
 по бинарному протоколу TSK1. Сам Web API не хранит задачи и не читает файл состояния.
 
@@ -49,62 +49,52 @@ sudo apt install build-essential cmake git curl jq
 По умолчанию TCP-сервер работает на порту 8080, HTTP-сервер — на 8081.
 Для локальной демонстрации оба лучше слушать только 127.0.0.1.
 
-### 1. Подготовка токенов
+### Терминал № 1. TCP-сервер в защищённом режиме
 
-В каталоге `COMPLEXPRACS/pr3`:
-
-```bash
-umask 077
-cp -n examples/http_tokens.example.txt http_tokens.local.txt
-cp -n examples/backend_tokens.example.txt backend_tokens.local.txt
-```
-
-Файлы-примеры содержат публичные учебные заглушки, НЕ реальные секреты.
-Для запуска не только на localhost замените их разными случайными токенами
-(например, полученными через `openssl rand -hex 32`), не добавляйте локальные
-файлы токенов в Git. Каждый разрешённый токен занимает одну строку.
-Пустые строки и комментарии с # игнорируются; пробелы по краям удаляются.
-Список HTTP-токенов загружается один раз при запуске. Для изменения списка
-требуется перезапуск Web API.
-
-### 2. Терминал № 1: запуск TCP-сервера в защищённом режиме
-
-Находясь в `COMPLEXPRACS/pr3`:
+Из корня репозитория:
 
 ```bash
-DEMO_DIR=$(mktemp -d)
-../pr2/build/server_app --host 127.0.0.1 --port 8080 \
-  --protected "$PWD/backend_tokens.local.txt" \
-  --state-file "$DEMO_DIR/tasks.dat"
+cd COMPLEXPRACS/pr2
+
+./build/server_app --host 127.0.0.1 --port 8080 \
+    --protected "tokens.txt" \
+    --state-file "tasks.dat"
 ```
 
-В демонстрации используется новый временный файл задач, поэтому существующие
-данные второй практики не изменяются. В обычной работе можно передать
-свой путь к постоянному файлу состояния.
+Команда создаёт временный каталог для токенов и состояния задач. После
+остановки TCP-сервера повторите `start_tcp` в той же оболочке, чтобы
+поднять сервер с тем же файлом состояния.
 
-### 3. Терминал № 2: запуск HTTP-сервера
+### Терминал № 2. HTTP-сервер
 
-Также из `COMPLEXPRACS/pr3`:
+Из корня репозитория:
 
 ```bash
-BACKEND_TOKEN="$(tail -n 1 backend_tokens.local.txt)" \
-  ./build/web_api --host 127.0.0.1 --port 8081 \
-  --backend 127.0.0.1:8080 --token-file http_tokens.local.txt
+cd COMPLEXPRACS/pr3
+
+
+./build/web_api --host 127.0.0.1 --port 8081 \
+  --backend 127.0.0.1:8080 \
+  --min-connections 2 --max-connections 4
 ```
 
-При правильном подключении сервер сообщит количество готовых TCP-соединений.
-Web API использует служебный токен из переменной окружения BACKEND_TOKEN,
-а не токен HTTP-клиента. Служебный токен не передаётся параметром командной строки.
+При успешном подключении сервер сообщит количество готовых TCP-соединений.
+Web API проверяет клиентский токен по файлу из `--token-file`.
+Служебный токен для TCP-сервера передаётся через `BACKEND_TOKEN`.
+Значения `demo-http-token` и `demo-service-token` предназначены для
+локальной демонстрации на `127.0.0.1`.
 
-Если TCP-сервер запущен с `--open`, Web API запускается без BACKEND_TOKEN:
+Каждый разрешённый токен занимает одну строку. Пустые строки и комментарии
+с `#` игнорируются, пробелы по краям удаляются. Файл клиентских токенов
+загружается при запуске Web API. Чтобы подхватить изменения, перезапустите его.
+
+Если TCP-сервер запущен с `--open`, запустите Web API без служебного токена.
+Используйте переменную `HTTP_TOKEN_FILE` из предыдущего блока:
 
 ```bash
 env -u BACKEND_TOKEN ./build/web_api --host 127.0.0.1 --port 8081 \
-  --backend 127.0.0.1:8080 --token-file http_tokens.local.txt
+  --backend 127.0.0.1:8080 --token-file "$HTTP_TOKEN_FILE"
 ```
-
-Не задавайте BACKEND_TOKEN при открытом режиме TCP-сервера: команда AUTH
-в этом режиме не предусмотрена протоколом второй практики.
 
 ## Параметры запуска Web API
 
@@ -175,7 +165,7 @@ CREATE принимает ровно type, payload, priority; тип до 64 с�
 
 ```bash
 URL=http://127.0.0.1:8081
-HTTP_TOKEN="$(tail -n 1 http_tokens.local.txt)"
+HTTP_TOKEN=demo-http-token
 
 # Health без авторизации
 curl -i "$URL/health/live"
@@ -286,25 +276,6 @@ TCP-сервер с тем же адресом и файлом состояни�
 ctest --test-dir build --output-on-failure
 ```
 
-Отдельные наборы:
-
-```bash
-ctest --test-dir build -R web_units --output-on-failure
-ctest --test-dir build -R openapi_contract --output-on-failure
-ctest --test-dir build -R web_integration_real --output-on-failure
-ctest --test-dir build -R web_integration_faults --output-on-failure
-```
-
-Отдельный сценарий Google Test можно запустить из `pr3`:
-
-```bash
-./build/test_web_integration --gtest_filter=RealTests.MissingServiceTokenOnProtectedBackend
-./build/test_web_integration --gtest_filter=FaultTests.ReadTimeoutIncludesEntireFrame
-```
-
-Если сервер второй практики собран не в ../pr2/build, при конфигурации
-укажите `-DPR2_SERVER=/абсолютный/путь/server_app`.
-
 | Набор | Проверки |
 |---|---|
 | web_units | X-Request-ID, ошибки, авторизация, конфигурация, статусы, формат времени, маппинг, пагинация |
@@ -326,7 +297,6 @@ ctest --test-dir build -R web_integration_faults --output-on-failure
 - config/ — параметры запуска;
 - logs/ — журналирование;
 - tests/ — модульные, контрактные и интеграционные тесты;
-- examples/ — безопасные файлы-примеры токенов;
 - main.cpp — настройка и запуск HTTP-сервера;
 - CMakeLists.txt — сборка сервера и регистрация тестов;
 - openapi.yaml — контракт API;
@@ -334,7 +304,7 @@ ctest --test-dir build -R web_integration_faults --output-on-failure
 
 ## Остановка и ограничения
 
-Ctrl+C или SIGTERM останавливает приём новых HTTP-подключений. Пул запрещает
+Ctrl+C останавливает приём новых HTTP-подключений. Пул запрещает
 новые выдачи, закрывает свободные соединения, ждёт занятые до shutdown timeout,
 затем прерывает оставшиеся TCP-операции. Остановка всего процесса также
 зависит от внутренних HTTP-операций cpp-httplib; для них установлены
@@ -342,5 +312,4 @@ Ctrl+C или SIGTERM останавливает приём новых HTTP-по
 
 API рассчитан на доверенную учебную сеть: TLS не настроен. LIST получает полный
 список от TCP-сервера, поэтому размер бинарного сообщения ограничивает число
-и объём задач. Нет автоматического повторения изменяющих команд после сбоя.
-Подробнее в [ARCHITECTURE.md](ARCHITECTURE.md).
+и объём задач.
