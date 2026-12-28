@@ -277,7 +277,7 @@ static bool isValidWireTask(const WireTask& task) {
     if (countUtf8Characters(task.type) > 64)
         return false;
 
-    // Максимальная дата для четырехзначного года RFC 3339
+    // Максимальная дата для четырехзначного года
     const uint64_t maxTimestamp = 253402300799999ULL;
 
     if (task.created_at > maxTimestamp || task.updated_at > maxTimestamp)
@@ -448,7 +448,6 @@ static BackendResult executeHandshake(int fd, const Frame& request, int readMs, 
 
 BackendResult backendPing(int client_sc, uint64_t requestID, int readMs, int writeMs, BackendDeadline deadline, const atomic<bool>* cancelled) {
     Frame request = makePingRequest(requestID);
-
     return executeHandshake(client_sc, request, readMs, writeMs, deadline, cancelled);
 }
 
