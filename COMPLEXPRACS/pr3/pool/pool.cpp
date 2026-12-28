@@ -17,14 +17,12 @@ ConnectionPool::ConnectionPool(const PoolConfig& config) : config(config) {
     try {
         for (size_t i = 0; i < config.minConnections; i++) {
             int fd = -1;
-
             BackendResult result = openConnection(fd);
 
             if (result != BackendResult::Ok)
                 break;
 
             auto now = chrono::steady_clock::now();
-
             available.push_back({fd, now, now});
             totalConnections++;
         }
@@ -310,7 +308,6 @@ bool ConnectionPool::isReady() {
         }
 
         fd = available.back().fd;
-
         available.pop_back();
         busyConnections.push_back(fd);
     }
@@ -324,21 +321,15 @@ bool ConnectionPool::isReady() {
     } catch (...) {
         result = BackendResult::Unavailable;
     }
-
     release(fd, result == BackendResult::Ok);
-
     recordBackendLog(result, fd, 0);
-
     return result == BackendResult::Ok;
 }
 
 BackendResult ConnectionPool::execute(const Frame& request, Frame& response) {
     int fd = -1;
-
     auto start = chrono::steady_clock::now();
-
     BackendResult result = acquire(fd);
-
     long long waitMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now() - start).count();
 
     if (result != BackendResult::Ok) {
@@ -352,23 +343,18 @@ BackendResult ConnectionPool::execute(const Frame& request, Frame& response) {
         healthy = result == BackendResult::Ok;
         if (healthy && response.header.message_type == static_cast<uint8_t>(MessageType::Error)) {
             size_t pos = 0;
-
             if (readU16(response.payload, pos) == 12)
                 healthy = false;
         }
 
     } catch (...) {
         release(fd, false);
-
         recordBackendLog(BackendResult::Unavailable, fd, waitMs);
-
         throw;
     }
 
     release(fd, healthy);
-
     recordBackendLog(result, fd, waitMs);
-
     return result;
 }
 
