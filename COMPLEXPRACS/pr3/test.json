@@ -1,0 +1,7 @@
+HTTP/1.1 415 Unsupported Media Type
+Keep-Alive: timeout=5, max=100
+Content-Length: 138
+Content-Type: application/json; charset=utf-8
+X-Request-ID: 49eb5f2639fd1c9d
+
+{"error":{"code":"unsupported_media_type","details":null,"message":"Ожидается application/json","request_id":"49eb5f2639fd1c9d"}}
