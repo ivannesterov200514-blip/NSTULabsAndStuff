@@ -27,17 +27,20 @@ func post(url string, data any, expected int) error {
 		return err
 	}
 	req, err := http.NewRequest("POST", url, bytes.NewReader(body))
+
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
+
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
 	io.Copy(io.Discard, resp.Body)
+	
 	if resp.StatusCode != expected {
 		return fmt.Errorf("код HTTP %d", resp.StatusCode)
 	}

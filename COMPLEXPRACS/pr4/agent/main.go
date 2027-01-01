@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/user"
 	"time"
+	"github.com/joho/godotenv"
 )
 
 type Event struct {
@@ -35,21 +36,26 @@ func addEvent(name, process, kind, severity, message string) {
 }
 
 func main() {
+	godotenv.Load("../.env")
 	token = os.Getenv("HTTP_API_TOKEN")
+	
 	if token == "" {
 		log.Fatal("Задайте HTTP_API_TOKEN")
 	}
 	var err error
 	hostname, err = os.Hostname()
+
 	if err != nil {
 		log.Fatal("Ошибка получения имени компьютера: ", err)
 	}
 	current, err := user.Current()
+
 	if err != nil {
 		log.Fatal("Ошибка получения пользователя: ", err)
 	}
 	username = current.Username
 	agentID = os.Getenv("SIEM_AGENT_ID")
+	
 	if agentID == "" {
 		agentID = "agent-" + hostname
 	}

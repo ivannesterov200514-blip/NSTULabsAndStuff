@@ -24,6 +24,7 @@ func receiveHeartbeat(c *gin.Context) {
 		return
 	}
 	var info AgentInfo
+
 	if c.ShouldBindJSON(&info) != nil || info.Agent == "" || info.Host == "" {
 		c.JSON(400, gin.H{"error": "Укажите agent и host"})
 		return
@@ -39,6 +40,7 @@ func activeAgents() []AgentInfo {
 	result := []AgentInfo{}
 	agentsMutex.Lock()
 	defer agentsMutex.Unlock()
+	
 	for id, info := range agents {
 		if time.Since(info.LastSeen) > 90*time.Second {
 			delete(agents, id)

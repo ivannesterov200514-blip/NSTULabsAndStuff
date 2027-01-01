@@ -13,6 +13,7 @@ func healthLive(c *gin.Context) {
 func main() {
 	godotenv.Load()
 	server := gin.Default()
+	registerAgents(server)
 
 	server.GET("/health/live", healthLive)
 	server.GET("/api/me", authMiddleware(), currentUser)

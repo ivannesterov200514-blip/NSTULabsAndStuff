@@ -45,29 +45,24 @@ func loadTasks(limit int, offset int) (TaskResponse, error) {
 	if resp.StatusCode != 200 {
 		return response, fmt.Errorf("сервер вернул код %d", resp.StatusCode)
 	}
-
 	body, err := io.ReadAll(resp.Body)
 
 	if err != nil {
 		return response, err
 	}
-
 	err = json.Unmarshal(body, &response)
 
 	if err != nil {
 		return response, err
 	}
-
 	return response, nil
 }
 
 func getTasks(c *gin.Context) {
 	response, err := loadTasks(50, 0)
-
 	if err != nil {
 		c.JSON(502, gin.H{"error": "Ошибка получения задач"})
 		return
 	}
-
 	c.JSON(200, response)
 }

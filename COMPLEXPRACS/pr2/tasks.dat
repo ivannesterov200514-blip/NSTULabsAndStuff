@@ -1,6 +1,6 @@
 TASKS_TXT
-9 8
-8
+10 9
+9
 1 78 "task1" "primer" completed "2026-12-08 19:30:43" "2026-12-24 16:21:42" ""
 2 1 "pro" "load" queued "2026-12-09 09:52:18" "2026-12-09 09:52:18" ""
 3 67 "1" "dd" failed "2026-12-09 10:48:29" "2026-12-24 16:23:41" "Ошибка выполнения"
@@ -9,3 +9,4 @@ TASKS_TXT
 6 50 "email" "Hello" cancelled "2026-12-24 15:39:44" "2026-12-24 16:22:10" ""
 7 90 "email" "Письмо" completed "2026-12-28 11:34:15" "2026-12-28 11:45:47" ""
 8 0 "security_event" "{\"agent\":\"agent-01\",\"host\":\"localhost\",\"username\":\"nesterov\",\"process\":\"firefox\",\"event_type\":\"process_started\",\"severity\":\"info\",\"timestamp\":\"2026-12-30T12:00:00Z\",\"message\":\"Запущен процесс firefox\"}" queued "2026-12-30 23:48:10" "2026-12-30 23:48:10" ""
+9 0 "security_event" "{\"agent\":\"agent-localhost.localdomain\",\"host\":\"localhost.localdomain\",\"username\":\"nesterov\",\"process\":\"agent\",\"event_type\":\"agent_started\",\"severity\":\"info\",\"timestamp\":\"2027-01-01T07:26:11Z\",\"message\":\"Агент запущен\"}" queued "2027-01-01 14:26:11" "2027-01-01 14:26:11" ""

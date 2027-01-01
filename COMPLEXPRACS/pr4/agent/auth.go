@@ -15,14 +15,15 @@ var session = regexp.MustCompile(`session opened for user ([^ (]+)`)
 var pamUser = regexp.MustCompile(`(?:^|\s)user=([^ ]+)`)
 var sudoUser = regexp.MustCompile(`^([^ :]+)\s*:`)
 
-// В задачу попадают только тип события и имя пользователя, без исходной строки журнала.
 func parseAuth(line string) {
 	parts := service.FindStringSubmatch(line)
+
 	if parts == nil {
 		return
 	}
 	process := parts[1]
 	message := parts[2]
+
 	if strings.HasPrefix(process, "sshd") {
 		match := sshLogin.FindStringSubmatch(message)
 		if match == nil {
@@ -37,6 +38,7 @@ func parseAuth(line string) {
 	}
 	if process == "sudo" {
 		match := sudoUser.FindStringSubmatch(message)
+
 		if match == nil {
 			return
 		}
@@ -48,6 +50,7 @@ func parseAuth(line string) {
 		return
 	}
 	match := session.FindStringSubmatch(message)
+
 	if match != nil {
 		addEvent(match[1], process, "login_success", "info", "Открыт сеанс пользователя")
 	} else if strings.Contains(message, "authentication failure") {
@@ -63,12 +66,14 @@ func parseAuth(line string) {
 func watchAuth() {
 	cmd := exec.Command("journalctl", "-f", "-n", "0", "--no-pager", "-o", "short", "-t", "sshd", "-t", "sshd-session", "-t", "sudo", "-t", "login", "-t", "gdm-password")
 	file, err := os.Open("/var/log/auth.log")
+
 	if err == nil {
 		file.Close()
 		cmd = exec.Command("tail", "-n", "0", "-F", "/var/log/auth.log")
 	}
 	cmd.Stderr = os.Stderr
 	out, err := cmd.StdoutPipe()
+
 	if err != nil {
 		log.Println("Ошибка чтения журнала:", err)
 		return
@@ -79,6 +84,7 @@ func watchAuth() {
 	}
 	log.Println("Источник авторизаций:", cmd.Path)
 	scanner := bufio.NewScanner(out)
+	
 	for scanner.Scan() {
 		parseAuth(scanner.Text())
 	}

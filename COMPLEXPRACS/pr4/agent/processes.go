@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Сравниваем PID и время запуска, поскольку Linux повторно использует PID.
+// Сравниваем PID и время запуска, т.к. Linux повторно использует PID
 type Process struct {
 	PID   int
 	Start string
@@ -19,9 +19,11 @@ type Process struct {
 func readProcesses() (map[Process]string, error) {
 	list := make(map[Process]string)
 	entries, err := os.ReadDir("/proc")
+
 	if err != nil {
 		return nil, err
 	}
+
 	for _, entry := range entries {
 		pid, err := strconv.Atoi(entry.Name())
 		if err != nil || pid == os.Getpid() {
@@ -29,29 +31,34 @@ func readProcesses() (map[Process]string, error) {
 		}
 		path := "/proc/" + entry.Name()
 		info, err := os.Stat(path)
+
 		if err != nil {
 			continue
 		}
 		stat, ok := info.Sys().(*syscall.Stat_t)
+
 		if !ok || stat.Uid != uint32(os.Getuid()) {
 			continue
 		}
 		data, err := os.ReadFile(path + "/stat")
+
 		if err != nil {
 			continue
 		}
 		line := string(data)
 		left := strings.Index(line, "(")
 		right := strings.LastIndex(line, ")")
+
 		if left < 0 || right <= left {
 			continue
 		}
 		fields := strings.Fields(line[right+1:])
-		// Первое поле после имени — состояние, двадцатое — время запуска.
+		// Первое поле после имени - состояние, двадцатое - время запуска
 		if len(fields) < 20 || fields[0] == "Z" {
 			continue
 		}
 		name := line[left+1 : right]
+		
 		if fields[1] == strconv.Itoa(os.Getpid()) && (name == "journalctl" || name == "tail") {
 			continue
 		}
