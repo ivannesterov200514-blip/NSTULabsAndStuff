@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"log"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -49,12 +48,24 @@ func loadEvents() ([]Event, error) {
 }
 
 func getEvents(c *gin.Context) {
-	events, err := loadEvents()
+    events, err := loadEvents()
 
-	if err != nil {
-		log.Println(err)
-		c.JSON(502, gin.H{"error": "Ошибка получения событий"})
-		return
-	}
-	c.JSON(200, events)
+    if err != nil {
+        log.Println(err)
+        c.JSON(502, gin.H{"error": "Ошибка получения событий"})
+        return
+    }
+    filtered, err := filterEvents(events, c)
+
+    if err != nil {
+        c.JSON(400, gin.H{"error": err.Error()})
+        return
+    }
+    response, err := paginateEvents(filtered, c)
+
+    if err != nil {
+        c.JSON(400, gin.H{"error": err.Error()})
+        return
+    }
+    c.JSON(200, response)
 }

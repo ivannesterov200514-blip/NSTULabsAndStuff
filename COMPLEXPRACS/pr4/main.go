@@ -11,7 +11,7 @@ func healthLive(c *gin.Context) {
 }
 
 func main() {
-	godotenv.Load()
+	godotenv.Load("tok.env")
 	server := gin.Default()
 	registerAgents(server)
 
@@ -19,5 +19,6 @@ func main() {
 	server.GET("/api/me", authMiddleware(), currentUser)
 	server.GET("/api/tasks", authMiddleware(), getTasks)
 	server.GET("/api/events", authMiddleware(), getEvents)
+	server.GET("/api/dashboard", authMiddleware(), getDashboard)
 	server.Run("127.0.0.1:8082")
 }

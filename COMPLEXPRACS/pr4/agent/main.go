@@ -36,7 +36,7 @@ func addEvent(name, process, kind, severity, message string) {
 }
 
 func main() {
-	godotenv.Load("../.env")
+	godotenv.Load("tok.env")
 	token = os.Getenv("HTTP_API_TOKEN")
 	
 	if token == "" {

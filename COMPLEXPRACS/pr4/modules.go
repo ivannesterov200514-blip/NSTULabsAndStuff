@@ -34,3 +34,24 @@ type Event struct {
 	Timestamp string `json:"timestamp"`
 	Message   string `json:"message"`
 }
+
+type Dashboard struct {
+    Agents []AgentInfo `json:"agents"`
+    Hosts map[string]int `json:"hosts"`
+    EventTypes map[string]int `json:"event_types"`
+    Severity map[string]int `json:"severity"`
+    Users map[string]int `json:"users"`
+    Processes map[string]int `json:"processes"`
+    LastLogins []Event `json:"last_logins"`
+    HourlyEvents []HourStats `json:"hourly_events"`
+}
+
+type HourStats struct {
+    Hour string `json:"hour"`
+    Count int `json:"count"`
+}
+
+type EventResponse struct {
+    Items []Event `json:"items"`
+    Pagination Pagination `json:"pagination"`
+}
