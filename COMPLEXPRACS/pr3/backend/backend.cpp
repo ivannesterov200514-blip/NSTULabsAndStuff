@@ -16,7 +16,7 @@
 using namespace std;
 
 const size_t HEADER_SIZE = 20;
-const size_t MAX_PAYLOAD_SIZE = 1024 * 1024;
+const size_t MAX_PAYLOAD_SIZE = 16 * 1024 * 1024;
 
 static sockaddr_in parseServerAddress(const string& serverAddress) {
     size_t colon = serverAddress.rfind(':');

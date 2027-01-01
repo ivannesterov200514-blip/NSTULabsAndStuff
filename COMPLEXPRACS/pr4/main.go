@@ -1,18 +1,20 @@
 package main
 
 import (
-    "net/http"
-    "github.com/gin-gonic/gin"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
 func healthLive(c *gin.Context) {
-    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
 func main() {
-    server := gin.Default()
-    server.GET("/health/live", healthLive)
-    server.GET("/api/me", authMiddleware(), currentUser)
+	server := gin.Default()
+	server.GET("/health/live", healthLive)
+	server.GET("/api/me", authMiddleware(), currentUser)
 	server.GET("/api/tasks", authMiddleware(), getTasks)
-    server.Run("127.0.0.1:8082")
+	server.GET("/api/events", authMiddleware(), getEvents)
+	server.Run("127.0.0.1:8082")
 }
