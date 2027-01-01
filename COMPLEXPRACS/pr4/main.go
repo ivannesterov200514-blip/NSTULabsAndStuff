@@ -2,7 +2,7 @@ package main
 
 import (
 	"net/http"
-
+	"github.com/joho/godotenv"
 	"github.com/gin-gonic/gin"
 )
 
@@ -11,7 +11,9 @@ func healthLive(c *gin.Context) {
 }
 
 func main() {
+	godotenv.Load()
 	server := gin.Default()
+
 	server.GET("/health/live", healthLive)
 	server.GET("/api/me", authMiddleware(), currentUser)
 	server.GET("/api/tasks", authMiddleware(), getTasks)
