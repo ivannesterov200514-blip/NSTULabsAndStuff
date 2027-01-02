@@ -1,0 +1,9 @@
+{{define "menu"}}
+<nav>
+    <b>SIEMsec</b>
+    <a href="/dashboard" {{if eq . "/dashboard"}}aria-current="page"{{end}}>Дашборд</a>
+    <a href="/events" {{if eq . "/events"}}aria-current="page"{{end}}>Реестр событий</a>
+    <form method="post" action="/logout"><button class="link">Выйти</button></form>
+</nav>
+<script src="/static/js/common.js"></script>
+{{end}}

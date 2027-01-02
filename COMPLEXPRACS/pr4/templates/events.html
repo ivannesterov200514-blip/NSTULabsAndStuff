@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Реестр событий — SIEMsec</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    {{template "menu" .}}
+    <main>
+        <h1>Реестр событий</h1>
+        <form id="filters">
+            <div class="controls">
+                <input name="search" type="search" placeholder="Поиск по событиям" aria-label="Поиск">
+                <select name="event_type" aria-label="Тип события">
+                    <option value="">Все типы</option>
+                    <option>agent_started</option><option>process_started</option><option>process_stopped</option>
+                    <option>login_success</option><option>login_failed</option><option>sudo_success</option><option>sudo_failed</option>
+                </select>
+                <select name="severity" aria-label="Критичность">
+                    <option value="">Все уровни</option>
+                    <option>info</option><option>low</option><option>medium</option><option>high</option><option>critical</option>
+                </select>
+                <button>Найти</button>
+                <button type="reset" class="link">Сбросить</button>
+                <span>Скачать</span>
+                <a id="json" download="events.json">JSON</a>
+                <a id="csv" download="events.csv">CSV</a>
+            </div>
+            <details>
+                <summary>Дополнительные фильтры</summary>
+                <div class="advanced">
+                    <label>Агент<input name="agent"></label>
+                    <label>Хост<input name="host"></label>
+                    <label>Пользователь<input name="username"></label>
+                    <label>Процесс<input name="process"></label>
+                    <label>Регулярное выражение<input name="regex"></label>
+                    <label>С<input type="datetime-local" step="1" name="from"></label>
+                    <label>По<input type="datetime-local" step="1" name="to"></label>
+                </div>
+            </details>
+        </form>
+        <div id="error" role="alert"></div>
+        <div class="scroll" id="registry">
+            <table>
+                <thead><tr><th>ID</th><th>Время</th><th>Хост</th><th>Пользователь</th><th>Процесс</th><th>Событие</th><th>Уровень</th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+        <div class="pager">
+            <span id="count"></span>
+            <div><button id="prev">Назад</button> <button id="next">Далее</button></div>
+        </div>
+        <dialog id="card">
+            <h2>Карточка события</h2>
+            <table id="fields"></table>
+            <form method="dialog"><button>Закрыть</button></form>
+        </dialog>
+    </main>
+    <script src="/static/js/events.js"></script>
+</body>
+</html>

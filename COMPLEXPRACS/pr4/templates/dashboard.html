@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Дашборд — SIEMsec</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    {{template "menu" .}}
+    <main>
+        <h1>Дашборд　<small id="summary">Загрузка…</small></h1>
+        <div id="error" role="alert"></div>
+        <div class="grid">
+            <section><h2>Активные агенты</h2><div class="scroll" id="agents"></div></section>
+            <section><h2>Хосты</h2><div class="scroll" id="hosts"></div></section>
+            <section><h2>События по типу</h2><div class="chart"><canvas id="types"></canvas></div></section>
+            <section><h2>Уровни критичности</h2><div class="chart"><canvas id="levels"></canvas></div></section>
+            <section><h2>Топ пользователей</h2><div class="scroll" id="users"></div></section>
+            <section><h2>Топ процессов</h2><div class="scroll" id="processes"></div></section>
+            <section><h2>Последние 10 входов</h2><div class="scroll" id="logins"></div></section>
+            <section><h2>Количество событий по часам</h2><div class="chart"><canvas id="hours"></canvas></div></section>
+        </div>
+    </main>
+    <script src="/static/js/chart.umd.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

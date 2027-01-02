@@ -14,6 +14,7 @@ func main() {
 	godotenv.Load("tok.env")
 	server := gin.Default()
 	registerAgents(server)
+	registerPages(server)
 
 	server.GET("/health/live", healthLive)
 	server.GET("/api/me", authMiddleware(), currentUser)

@@ -1,0 +1,49 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #E4FFF9; color: #183d35; font: 16px Arial, sans-serif; }
+main { width: 92%; max-width: 1160px; margin: 24px auto; }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 14px 5%; background: #B5FBDD; border-bottom: 1px solid #90ceb8; }
+nav b { font-size: 21px; }
+nav form { margin-left: auto; }
+a, .link { color: #145c4c; text-decoration: underline; cursor: pointer; }
+.link { background: none; border: 0; padding: 0; font-size: inherit; }
+a[aria-current] { color: inherit; font-weight: bold; text-decoration: none; }
+h1 { font-size: 24px; margin: 0 0 18px; }
+h2 { font-size: 16px; background: #AEE8E4; padding: 9px 12px; margin: 0; }
+small { font: 14px Arial; color: #405f56; }
+input, button, select { font: 15px Arial; background: white; border: 1px solid #92afa9; padding: 8px 11px; border-radius: 3px; color: inherit; max-width: 100%; }
+button { color: white; background: #176a55; cursor: pointer; border-color: #176a55; }
+button:hover:not(.link) { background: #115041; }
+button:disabled { opacity: .55; cursor: default; }
+section, #loginForm, dialog { border: 1px solid #9ccdc2; background: white; color: inherit; }
+#loginForm { width: min(340px,92%); margin: 14vh auto; padding: 24px; }
+#loginForm h1 { text-align: center; }
+#loginForm input { width: 100%; margin: 6px 0 16px; }
+#loginForm button { width: 100%; }
+#error:not(:empty) { margin-bottom: 12px; color: #a12020; }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.scroll { overflow: auto; max-height: 260px; }
+table { width: 100%; border-collapse: collapse; background: white; font-size: 15px; }
+td, th { text-align: left; padding: 9px 12px; border: 1px solid #cee3de; overflow-wrap: anywhere; }
+th { background: #effaf7; }
+.chart { position: relative; height: 220px; padding: 12px; }
+#registry { max-height: none; }
+#registry th { background: #AEE8E4; }
+#registry td { padding: 12px 10px; }
+#registry tbody tr { cursor: pointer; }
+#registry tbody tr:hover { background: #ebfff5; }
+.controls, .pager { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.pager { justify-content: space-between; margin-top: 15px; }
+details { margin-bottom: 16px; }
+summary { cursor: pointer; color: #145c4c; }
+.advanced { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 10px; }
+.advanced input { width: 100%; margin-top: 4px; }
+dialog { width: min(500px,95%); }
+dialog::backdrop { background: #183d3555; }
+dialog td { white-space: pre-wrap; }
+dialog button { margin-top: 15px; }
+@media (max-width: 800px) {
+    .grid { grid-template-columns: minmax(0,1fr); }
+    nav { gap: 12px; font-size: 14px; }
+    nav b { width: 100%; }
+    #registry table { min-width: 800px; }
+}
