@@ -19,6 +19,8 @@ func main() {
 	server.GET("/api/me", authMiddleware(), currentUser)
 	server.GET("/api/tasks", authMiddleware(), getTasks)
 	server.GET("/api/events", authMiddleware(), getEvents)
+	server.GET("/api/events/export", authMiddleware(), exportEvents)
+	server.GET("/api/events/:id", authMiddleware(), getEventByID)
 	server.GET("/api/dashboard", authMiddleware(), getDashboard)
 	server.Run("127.0.0.1:8082")
 }

@@ -45,6 +45,16 @@ func filterEvents(events []Event, c *gin.Context) ([]Event, error) {
 	if from != "" && to != "" && startTime.After(endTime) {
     	return nil, fmt.Errorf("начальная дата больше конечной")
 	}
+
+    var pattern *regexp.Regexp
+
+    if regex != "" {
+        pattern, err = regexp.Compile(regex)
+        if err != nil {
+            return nil, fmt.Errorf("некорректное регулярное выражение")
+        }
+    }
+
     for _, event := range events {
         if agent != "" && event.Agent != agent {
             continue
